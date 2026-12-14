@@ -1,26 +1,23 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* System fonts render Greek well everywhere (Geist has no Greek glyphs). */
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans",
+    "Helvetica Neue", Arial, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Reserved status palette — never reused for anything else. */
+  --color-status-critical: #dc3c3d;
+  --color-status-warning: #fbb315;
+  --color-status-good: #0aac23;
+  --color-status-none: #a3a3a3;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-neutral-50 text-neutral-900 antialiased;
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7). */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }

@@ -1,0 +1,44 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { firstParam } from "@/components/list-tools";
+import { PageHeader, TableSkeleton } from "@/components/ui";
+import { requireUser } from "@/lib/auth/dal";
+import { can } from "@/lib/auth/permissions";
+import { todayISO } from "@/lib/dates";
+import { safeReturnTo } from "@/lib/forms";
+import { toLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { getEquipmentOptions } from "../options";
+import { ServiceForm } from "../service-form";
+
+export default function NewServicePage(props: PageProps<"/[lang]/services/new">) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <NewService {...props} />
+    </Suspense>
+  );
+}
+
+async function NewService({ params, searchParams }: PageProps<"/[lang]/services/new">) {
+  const lang = toLocale((await params).lang);
+  const user = await requireUser(lang);
+  if (!can(user, "create", "service")) redirect(`/${lang}/services`);
+  const d = getDictionary(lang);
+  const sp = await searchParams;
+  const equipmentId = Number(firstParam(sp.equipmentId)) || undefined;
+  const returnTo = safeReturnTo(firstParam(sp.returnTo), lang, `/${lang}/services`);
+
+  return (
+    <>
+      <PageHeader title={d.service.new} />
+      <ServiceForm
+        lang={lang}
+        d={d}
+        options={await getEquipmentOptions(equipmentId)}
+        defaultEquipmentId={equipmentId}
+        today={todayISO()}
+        returnTo={returnTo}
+      />
+    </>
+  );
+}

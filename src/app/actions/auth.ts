@@ -1,0 +1,44 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { audit } from "@/lib/audit";
+import { fakeVerify, verifyPassword } from "@/lib/auth/password";
+import { createSession, deleteCurrentSession } from "@/lib/auth/session";
+import { getDictionary } from "@/i18n/dictionaries";
+import { toLocale } from "@/i18n/config";
+import type { FormState } from "@/lib/forms";
+
+export async function login(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const lang = toLocale(formData.get("lang"));
+  const d = getDictionary(lang);
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  const [user] = username
+    ? await db.select().from(users).where(eq(users.username, username))
+    : [];
+
+  if (!user || !user.active) {
+    await fakeVerify(password); // same timing whether or not the user exists
+    return { message: d.auth.invalid, values: { username } };
+  }
+  if (!(await verifyPassword(user.passwordHash, password))) {
+    // Same message for "no such user" and "wrong password": don't leak which.
+    return { message: d.auth.invalid, values: { username } };
+  }
+
+  await createSession(user.id);
+  await audit(user, "login", "user", user.id);
+  redirect(`/${lang}`);
+}
+
+export async function logout(formData: FormData): Promise<void> {
+  await deleteCurrentSession();
+  redirect(`/${toLocale(formData.get("lang"))}/login`);
+}
