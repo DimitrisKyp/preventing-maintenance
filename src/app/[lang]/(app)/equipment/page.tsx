@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ImportDialog } from "@/components/import-dialog";
 import { ExportLinks } from "@/components/list-tools";
 import {
   ButtonLink,
@@ -49,6 +50,9 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
         title={d.nav.equipment}
         actions={
           <>
+            {can(user, "create", "equipment") && (
+              <ImportDialog kind="equipment" lang={lang} t={d.import} cancelLabel={d.common.cancel} />
+            )}
             <ExportLinks lang={lang} kind="equipment" t={d.common} query={filtersToQuery(filters)} />
             {can(user, "create", "equipment") && (
               <ButtonLink variant="primary" href={`/${lang}/equipment/new`}>

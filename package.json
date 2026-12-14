@@ -14,7 +14,8 @@
     "db:studio": "drizzle-kit studio",
     "import": "tsx --env-file-if-exists=.env.local scripts/import-excel.ts",
     "create-admin": "tsx --env-file-if-exists=.env.local scripts/create-admin.ts",
-    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo.ts"
+    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo.ts",
+    "db:clear": "tsx --env-file-if-exists=.env.local scripts/clear-data.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

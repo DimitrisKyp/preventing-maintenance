@@ -16,3 +16,7 @@ Ideas and tasks for the app. Tick items off with `[x]`.
 
 ## Bugs
 - [ ] 
+
+## Corrections
+- [ ] Should A duplicate entry be added witht the same serial?
+- [ ] Should the name of the service person be the logged user or the default?
