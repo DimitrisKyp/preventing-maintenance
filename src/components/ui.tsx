@@ -8,23 +8,33 @@ export function PageHeader({
   title,
   actions,
 }: {
-  title: string;
+  title: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-1 rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 export const buttonStyles = {
-  primary: `${buttonBase} bg-blue-700 text-white hover:bg-blue-800`,
-  secondary: `${buttonBase} border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100`,
-  danger: `${buttonBase} border border-red-300 bg-white text-red-700 hover:bg-red-50`,
+  primary: `${buttonBase} bg-brand-700 text-white shadow-sm hover:bg-brand-800`,
+  secondary: `${buttonBase} border border-neutral-200 bg-white text-neutral-800 shadow-sm hover:border-neutral-300 hover:bg-neutral-50`,
+  ghost: `${buttonBase} text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900`,
+  danger: `${buttonBase} border border-red-200 bg-white text-red-700 shadow-sm hover:bg-red-50`,
+};
+
+/** Square, icon-only button. Always pair with a text label (aria-label/sr-only). */
+const iconBase =
+  "relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors [&_svg]:size-4";
+export const iconButtonStyles = {
+  secondary: `${iconBase} border border-neutral-200 bg-white text-neutral-700 shadow-sm hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900`,
+  ghost: `${iconBase} text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900`,
+  danger: `${iconBase} border border-red-200 bg-white text-red-700 shadow-sm hover:bg-red-50`,
 };
 
 export function ButtonLink({
@@ -35,20 +45,55 @@ export function ButtonLink({
   return <Link className={`${buttonStyles[variant]} ${className}`} {...props} />;
 }
 
+/**
+ * Icon-only link (e.g. Edit). The label is announced by screen readers and
+ * shown as a tooltip, so the icon is never the only way to know what it does.
+ * `relative z-10` keeps it clickable above a stretched row link.
+ */
+export function IconLink({
+  label,
+  children,
+  variant = "ghost",
+  className = "",
+  ...props
+}: Omit<ComponentProps<typeof Link>, "children" | "aria-label"> & {
+  label: string;
+  children: ReactNode;
+  variant?: keyof typeof iconButtonStyles;
+}) {
+  return (
+    <Link
+      aria-label={label}
+      title={label}
+      className={`${iconButtonStyles[variant]} z-10 ${className}`}
+      {...props}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function Card({
   title,
+  action,
   children,
   className = "",
 }: {
   title?: string;
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <section
-      className={`rounded-lg border border-neutral-200 bg-white p-4 shadow-sm ${className}`}
+      className={`rounded-xl border border-neutral-200 bg-white p-5 shadow-sm ${className}`}
     >
-      {title && <h2 className="mb-3 text-base font-semibold">{title}</h2>}
+      {(title || action) && (
+        <div className="mb-3 flex items-center justify-between gap-3">
+          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {action}
+        </div>
+      )}
       {children}
     </section>
   );
@@ -57,7 +102,7 @@ export function Card({
 /** Tables scroll horizontally on phones instead of breaking the layout. */
 export function Table({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
       <table className="w-full text-left text-sm" aria-label={label}>
         {children}
       </table>
@@ -65,13 +110,25 @@ export function Table({ children, label }: { children: ReactNode; label: string 
   );
 }
 export const th =
-  "whitespace-nowrap border-b border-neutral-200 bg-neutral-100 px-3 py-2 font-semibold text-neutral-700";
-export const td = "border-b border-neutral-100 px-3 py-2 align-top";
+  "whitespace-nowrap border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-neutral-500";
+export const td = "border-b border-neutral-100 px-4 py-3 align-middle";
+
+/*
+ * Clickable rows ("stretched link"): the row keeps ONE real <Link>, and its
+ * ::after pseudo-element is stretched over the whole row (the <tr> is the
+ * positioned ancestor). Keyboard, screen readers, Ctrl/middle-click and
+ * prefetching all keep working, with zero client JS. An onClick on <tr>
+ * would lose all of that. Other controls in the row need `relative z-10`.
+ */
+export const rowLink =
+  "relative cursor-pointer transition-colors hover:bg-neutral-50 focus-within:bg-neutral-50";
+export const stretchedLink =
+  "font-medium text-neutral-900 after:absolute after:inset-0 after:content-['']";
 
 export function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-8 text-center text-neutral-500">
+      <td colSpan={colSpan} className="px-4 py-10 text-center text-neutral-500">
         {text}
       </td>
     </tr>
@@ -119,7 +176,7 @@ export function StatusBadge({
     >
       <span
         aria-hidden
-        className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-white ${s.swatch} ${status === "upcoming" ? "text-neutral-900" : ""}`}
+        className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${s.swatch} ${status === "upcoming" ? "text-[#171717]" : "text-[#fff]"}`}
       >
         {s.icon}
       </span>
@@ -162,7 +219,7 @@ export function Field({
 }
 
 export const inputClass =
-  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm shadow-sm aria-[invalid=true]:border-red-500";
+  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm transition-colors hover:border-neutral-300 aria-[invalid=true]:border-red-500";
 
 /** Accessible props for an input inside <Field>. */
 export function fieldProps(name: string, error?: string, help?: string) {
@@ -182,7 +239,7 @@ export function FormMessage({ message }: { message?: string }) {
   return (
     <p
       role="alert"
-      className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+      className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
     >
       {message}
     </p>
@@ -193,7 +250,7 @@ export function TableSkeleton() {
   return (
     <div aria-busy="true" className="animate-pulse space-y-3">
       <div className="h-8 w-56 rounded bg-neutral-200" />
-      <div className="h-64 rounded-lg bg-neutral-200" />
+      <div className="h-64 rounded-xl bg-neutral-200" />
     </div>
   );
 }

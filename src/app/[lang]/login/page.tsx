@@ -1,3 +1,4 @@
+import { Microscope } from "lucide-react";
 import type { Metadata } from "next";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -15,19 +16,15 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/login">) 
   const d = getDictionary(lang);
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <p className="text-sm font-medium text-blue-800">{d.app.title}</p>
-        <h1 className="mb-6 text-2xl font-semibold">{d.auth.title}</h1>
-        <LoginForm lang={lang} t={d.auth} />
-        <p className="mt-6 text-center text-sm">
-          <a
-            href={lang === "el" ? "/en/login" : "/el/login"}
-            hrefLang={lang === "el" ? "en" : "el"}
-            className="text-blue-700 underline"
-          >
-            {d.nav.language}
-          </a>
+      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-7 shadow-sm">
+        <p className="mb-5 flex items-center gap-2 text-sm font-semibold text-neutral-900">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-700 text-white">
+            <Microscope aria-hidden className="size-4" />
+          </span>
+          {d.app.title}
         </p>
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{d.auth.title}</h1>
+        <LoginForm lang={lang} t={d.auth} />
       </div>
     </main>
   );

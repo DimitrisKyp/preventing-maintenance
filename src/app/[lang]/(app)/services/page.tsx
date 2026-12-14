@@ -1,10 +1,14 @@
+import { Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
 import {
   ButtonLink,
   EmptyRow,
+  IconLink,
   PageHeader,
+  rowLink,
+  stretchedLink,
   Table,
   TableSkeleton,
   td,
@@ -42,7 +46,8 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
             <ExportLinks lang={lang} kind="services" t={d.common} />
             {can(user, "create", "service") && (
               <ButtonLink variant="primary" href={`/${lang}/services/new`}>
-                + {d.service.new}
+                <Plus aria-hidden />
+                {d.service.new}
               </ButtonLink>
             )}
           </>
@@ -71,10 +76,10 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
         </thead>
         <tbody>
           {rows.map((s) => (
-            <tr key={s.id} className="hover:bg-neutral-50">
-              <td className={`${td} tabular-nums`}>{s.equipmentId}</td>
+            <tr key={s.id} className={rowLink}>
+              <td className={`${td} tabular-nums text-neutral-500`}>{s.equipmentId}</td>
               <td className={td}>
-                <Link href={`/${lang}/equipment/${s.equipmentId}`} className="text-blue-700 underline">
+                <Link href={`/${lang}/equipment/${s.equipmentId}`} className={stretchedLink}>
                   {s.model}
                 </Link>
               </td>
@@ -85,10 +90,10 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
               <td className={td}>{s.technician}</td>
               <td className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
               {canEdit && (
-                <td className={`${td} text-right`}>
-                  <Link href={`/${lang}/services/${s.id}/edit`} className="text-blue-700 underline">
-                    {d.common.edit}
-                  </Link>
+                <td className={`${td} w-12 text-right`}>
+                  <IconLink href={`/${lang}/services/${s.id}/edit`} label={d.common.edit}>
+                    <Pencil aria-hidden />
+                  </IconLink>
                 </td>
               )}
             </tr>

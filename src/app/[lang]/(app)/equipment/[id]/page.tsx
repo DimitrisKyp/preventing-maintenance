@@ -1,5 +1,6 @@
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { deleteEquipment } from "@/app/actions/equipment";
 import { DeleteButton } from "@/components/client";
@@ -7,7 +8,10 @@ import {
   ButtonLink,
   Card,
   EmptyRow,
+  IconLink,
   PageHeader,
+  rowLink,
+  stretchedLink,
   StatusBadge,
   Table,
   TableSkeleton,
@@ -51,29 +55,47 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
       : null;
   const here = `/${lang}/equipment/${id}`;
 
-  const fields: [string, React.ReactNode][] = [
-    [d.equipment.customer, item.customer],
-    [d.equipment.city, item.city],
-    [d.equipment.serialNumber, item.serialNumber],
-    [d.equipment.status, d.equipment.statuses[item.status]],
-    [d.equipment.frequencyMonths, item.frequencyMonths],
-    [d.equipment.technician, item.technician],
-    [d.equipment.serviceType, item.serviceType],
-    [d.upcoming.nextService, status ? formatDate(status.nextService) : "—"],
-    [
-      d.upcoming.status,
-      status ? <StatusBadge status={status.status} label={d.upcoming.statuses[status.status]} /> : "—",
-    ],
+  // Each field has a stable `id` used as the React key. Labels are display
+  // text and can repeat ("Κατάσταση" = analyser status AND service status),
+  // which caused the duplicate-key error.
+  const fields: { id: string; label: string; value: ReactNode }[] = [
+    { id: "customer", label: d.equipment.customer, value: item.customer },
+    { id: "city", label: d.equipment.city, value: item.city },
+    { id: "serial", label: d.equipment.serialNumber, value: item.serialNumber },
+    { id: "equipmentStatus", label: d.equipment.status, value: d.equipment.statuses[item.status] },
+    { id: "frequency", label: d.equipment.frequencyMonths, value: item.frequencyMonths },
+    { id: "technician", label: d.equipment.technician, value: item.technician },
+    { id: "serviceType", label: d.equipment.serviceType, value: item.serviceType },
+    { id: "nextService", label: d.upcoming.nextService, value: status ? formatDate(status.nextService) : "—" },
+    {
+      id: "serviceStatus",
+      label: d.upcoming.status,
+      value: status ? <StatusBadge status={status.status} label={d.upcoming.statuses[status.status]} /> : "—",
+    },
   ];
+  const canEditService = can(user, "update", "service");
+  const editServiceHref = (serviceId: number) =>
+    `/${lang}/services/${serviceId}/edit?returnTo=${encodeURIComponent(here)}`;
 
   return (
     <>
       <PageHeader
-        title={`#${item.id} · ${item.model}`}
+        title={
+          <span className="flex items-center gap-3">
+            <IconLink href={`/${lang}/equipment`} label={d.nav.equipment} variant="secondary">
+              <ArrowLeft aria-hidden />
+            </IconLink>
+            <span>
+              <span className="text-neutral-400">#{item.id}</span> {item.model}
+            </span>
+          </span>
+        }
         actions={
           <>
             {can(user, "update", "equipment") && (
-              <ButtonLink href={`${here}/edit`}>{d.common.edit}</ButtonLink>
+              <IconLink href={`${here}/edit`} label={d.common.edit} variant="secondary">
+                <Pencil aria-hidden />
+              </IconLink>
             )}
             {can(user, "delete", "equipment") && (
               <DeleteButton
@@ -81,6 +103,7 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
                 fields={{ lang, recordId: id }}
                 label={d.common.delete}
                 confirmText={d.common.confirmDelete}
+                iconOnly
               />
             )}
           </>
@@ -89,10 +112,10 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
 
       <Card className="mb-6">
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-neutral-500">{label}</dt>
-              <dd className="text-sm">{value || "—"}</dd>
+          {fields.map(({ id: key, label, value }) => (
+            <div key={key}>
+              <dt className="text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</dt>
+              <dd className="mt-0.5 text-sm">{value || "—"}</dd>
             </div>
           ))}
         </dl>
@@ -110,7 +133,8 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
             variant="primary"
             href={`/${lang}/services/new?equipmentId=${id}&returnTo=${encodeURIComponent(here)}`}
           >
-            + {d.service.new}
+            <Plus aria-hidden />
+            {d.service.new}
           </ButtonLink>
         )}
       </div>
@@ -128,19 +152,26 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
         </thead>
         <tbody>
           {history.map((s) => (
-            <tr key={s.id} className="hover:bg-neutral-50">
-              <td className={`${td} whitespace-nowrap`}>{formatDate(s.serviceDate)}</td>
+            <tr key={s.id} className={canEditService ? rowLink : undefined}>
+              <td className={`${td} whitespace-nowrap`}>
+                {canEditService ? (
+                  <Link href={editServiceHref(s.id)} className={stretchedLink}>
+                    {formatDate(s.serviceDate)}
+                  </Link>
+                ) : (
+                  formatDate(s.serviceDate)
+                )}
+              </td>
               <td className={td}>{s.serviceType}</td>
               <td className={td}>{s.technician}</td>
               <td className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
-              <td className={`${td} text-right`}>
-                {can(user, "update", "service") && (
-                  <Link
-                    href={`/${lang}/services/${s.id}/edit?returnTo=${encodeURIComponent(here)}`}
-                    className="text-blue-700 underline"
-                  >
-                    {d.common.edit}
-                  </Link>
+              <td className={`${td} w-12 text-right`}>
+                {/* Same target as the row link: a mouse shortcut only, hidden
+                    from Tab and screen readers to avoid a duplicate stop. */}
+                {canEditService && (
+                  <IconLink href={editServiceHref(s.id)} label={d.common.edit} tabIndex={-1} aria-hidden>
+                    <Pencil aria-hidden />
+                  </IconLink>
                 )}
               </td>
             </tr>

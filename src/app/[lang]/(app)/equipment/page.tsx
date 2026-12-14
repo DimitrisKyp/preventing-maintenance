@@ -1,10 +1,13 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
+import { ExportLinks } from "@/components/list-tools";
 import {
   ButtonLink,
   EmptyRow,
   PageHeader,
+  rowLink,
+  stretchedLink,
   Table,
   TableSkeleton,
   td,
@@ -13,6 +16,13 @@ import {
 import { requireUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { listEquipment } from "@/lib/data/equipment";
+import {
+  filterEquipment,
+  filterOptions,
+  filtersToQuery,
+  parseEquipmentFilters,
+} from "@/lib/equipment-filters";
+import { EquipmentFilterBar } from "./filters";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 
@@ -28,8 +38,10 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
   const lang = toLocale((await params).lang);
   const user = await requireUser(lang);
   const d = getDictionary(lang);
-  const q = firstParam((await searchParams).q);
-  const rows = await listEquipment(q);
+  const sp = await searchParams;
+  const filters = parseEquipmentFilters((key) => sp[key]);
+  const all = await listEquipment();
+  const rows = filterEquipment(all, filters);
 
   return (
     <>
@@ -37,18 +49,17 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
         title={d.nav.equipment}
         actions={
           <>
-            <ExportLinks lang={lang} kind="equipment" t={d.common} />
+            <ExportLinks lang={lang} kind="equipment" t={d.common} query={filtersToQuery(filters)} />
             {can(user, "create", "equipment") && (
               <ButtonLink variant="primary" href={`/${lang}/equipment/new`}>
-                + {d.equipment.new}
+                <Plus aria-hidden />
+                {d.equipment.new}
               </ButtonLink>
             )}
           </>
         }
       />
-      <div className="mb-4 flex justify-end">
-        <SearchForm q={q} t={d.common} />
-      </div>
+      <EquipmentFilterBar lang={lang} filters={filters} options={filterOptions(all)} d={d} />
       <Table label={d.nav.equipment}>
         <thead>
           <tr>
@@ -64,10 +75,10 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
         </thead>
         <tbody>
           {rows.map((e) => (
-            <tr key={e.id} className="hover:bg-neutral-50">
-              <td className={`${td} tabular-nums`}>{e.id}</td>
+            <tr key={e.id} className={rowLink}>
+              <td className={`${td} tabular-nums text-neutral-500`}>{e.id}</td>
               <td className={td}>
-                <Link href={`/${lang}/equipment/${e.id}`} className="text-blue-700 underline">
+                <Link href={`/${lang}/equipment/${e.id}`} className={stretchedLink}>
                   {e.model}
                 </Link>
               </td>
@@ -87,7 +98,7 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
         </tbody>
       </Table>
       <p className="mt-2 text-sm text-neutral-500">
-        {rows.length} {d.common.rows}
+        {rows.length === all.length ? rows.length : `${rows.length} / ${all.length}`} {d.common.rows}
       </p>
     </>
   );

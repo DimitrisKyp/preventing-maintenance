@@ -43,4 +43,4 @@ next-env.d.ts
 
 # local databases (SQLite file / embedded Postgres)
 local.db*
-.pglite/
+.pglite*/

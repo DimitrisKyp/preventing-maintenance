@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { listEquipment } from "@/lib/data/equipment";
+import { filterEquipment, parseEquipmentFilters } from "@/lib/equipment-filters";
 import { listServices } from "@/lib/data/services";
 import { getUpcoming } from "@/lib/data/upcoming";
 import { formatDate, todayISO } from "@/lib/dates";
@@ -9,10 +10,17 @@ import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 
 type Sheet = { name: string; headers: string[]; rows: (string | number)[][] };
 
-async function buildSheet(kind: string, d: Dictionary): Promise<Sheet | null> {
+async function buildSheet(
+  kind: string,
+  d: Dictionary,
+  params: URLSearchParams,
+): Promise<Sheet | null> {
   const e = d.equipment;
   if (kind === "equipment") {
-    const rows = await listEquipment();
+    const rows = filterEquipment(
+      await listEquipment(),
+      parseEquipmentFilters((key) => params.get(key)),
+    );
     return {
       name: d.nav.equipment,
       headers: [e.id, e.model, e.customer, e.city, e.serialNumber, e.status, e.frequencyMonths, e.technician, e.serviceType, e.notes],
@@ -82,7 +90,7 @@ export async function GET(
   const d = getDictionary(toLocale(url.searchParams.get("lang")));
   const format = url.searchParams.get("format") === "csv" ? "csv" : "xlsx";
 
-  const sheet = await buildSheet(kind, d);
+  const sheet = await buildSheet(kind, d, url.searchParams);
   if (!sheet) return new Response("Not found", { status: 404 });
 
   const filename = `${kind}-${todayISO()}.${format}`;

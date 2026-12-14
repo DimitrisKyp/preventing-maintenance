@@ -1,0 +1,101 @@
+import { Search, X } from "lucide-react";
+import Link from "next/link";
+import { AutoSubmitSelect } from "@/components/client";
+import { buttonStyles, inputClass } from "@/components/ui";
+import { EQUIPMENT_STATUSES } from "@/db/schema";
+import { hasActiveFilters, type EquipmentFilters } from "@/lib/equipment-filters";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries";
+
+const label = "mb-1 block text-xs font-medium text-neutral-600";
+
+/**
+ * Plain GET form: the filters live in the URL, so they survive refresh,
+ * can be bookmarked/shared, and work without JavaScript (Filter button).
+ * With JS, choosing a dropdown value submits immediately.
+ */
+export function EquipmentFilterBar({
+  lang,
+  filters,
+  options,
+  d,
+}: {
+  lang: Locale;
+  filters: EquipmentFilters;
+  options: { models: string[]; customers: string[] };
+  d: Dictionary;
+}) {
+  // `key` on the form remounts it when the URL changes, so uncontrolled
+  // inputs (defaultValue) reset correctly after "Clear filters".
+  return (
+    <form
+      key={JSON.stringify(filters)}
+      role="search"
+      aria-label={d.common.filter}
+      className="mb-4 flex flex-wrap items-end gap-3"
+    >
+      <div>
+        <label htmlFor="f-model" className={label}>
+          {d.equipment.model}
+        </label>
+        <AutoSubmitSelect id="f-model" name="model" defaultValue={filters.model} className={`${inputClass} w-48`}>
+          <option value="">{d.common.all}</option>
+          {options.models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </AutoSubmitSelect>
+      </div>
+      <div>
+        <label htmlFor="f-customer" className={label}>
+          {d.equipment.customer}
+        </label>
+        <AutoSubmitSelect id="f-customer" name="customer" defaultValue={filters.customer} className={`${inputClass} w-64`}>
+          <option value="">{d.common.all}</option>
+          {options.customers.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </AutoSubmitSelect>
+      </div>
+      <div>
+        <label htmlFor="f-status" className={label}>
+          {d.equipment.status}
+        </label>
+        <AutoSubmitSelect id="f-status" name="status" defaultValue={filters.status} className={`${inputClass} w-36`}>
+          <option value="">{d.common.all}</option>
+          {EQUIPMENT_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {d.equipment.statuses[s]}
+            </option>
+          ))}
+        </AutoSubmitSelect>
+      </div>
+      <div className="min-w-56 flex-1">
+        <label htmlFor="f-q" className={label}>
+          {d.common.search}
+        </label>
+        <input
+          id="f-q"
+          name="q"
+          type="search"
+          defaultValue={filters.q}
+          placeholder={d.common.searchPlaceholder}
+          className={inputClass}
+        />
+      </div>
+      <button type="submit" className={buttonStyles.secondary}>
+        <Search aria-hidden />
+        {d.common.filter}
+      </button>
+      {hasActiveFilters(filters) && (
+        <Link href={`/${lang}/equipment`} className={buttonStyles.ghost}>
+          <X aria-hidden />
+          {d.common.clearFilters}
+        </Link>
+      )}
+    </form>
+  );
+}

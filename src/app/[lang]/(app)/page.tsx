@@ -1,8 +1,12 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+  buttonStyles,
   Card,
+  rowLink,
   StatusBadge,
+  stretchedLink,
   statusStyle,
   Table,
   TableSkeleton,
@@ -85,9 +89,11 @@ async function Dashboard({ params }: { params: Promise<{ lang: string }> }) {
             </thead>
             <tbody>
               {SERVICE_STATUSES.map((s) => (
-                <tr key={s} className="border-t border-neutral-100">
+                <tr key={s} className={`${rowLink} border-t border-neutral-100`}>
                   <td className="py-2">
-                    <StatusBadge status={s} label={d.upcoming.statuses[s]} />
+                    <Link href={`/${lang}/upcoming?status=${s}`} className={stretchedLink}>
+                      <StatusBadge status={s} label={d.upcoming.statuses[s]} />
+                    </Link>
                   </td>
                   <td className="py-2 text-right tabular-nums">{counts[s]}</td>
                   <td className="py-2 text-right tabular-nums text-neutral-600">
@@ -115,8 +121,15 @@ async function Dashboard({ params }: { params: Promise<{ lang: string }> }) {
             </thead>
             <tbody>
               {stats.byModel.map((m) => (
-                <tr key={m.model} className="border-t border-neutral-100">
-                  <td className="py-2">{m.model}</td>
+                <tr key={m.model} className={`${rowLink} border-t border-neutral-100`}>
+                  <td className="py-2">
+                    <Link
+                      href={`/${lang}/equipment?model=${encodeURIComponent(m.model)}`}
+                      className={stretchedLink}
+                    >
+                      {m.model}
+                    </Link>
+                  </td>
                   <td className="py-2 text-right tabular-nums">{m.count}</td>
                 </tr>
               ))}
@@ -132,8 +145,9 @@ async function Dashboard({ params }: { params: Promise<{ lang: string }> }) {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{d.dashboard.nextUp}</h2>
-          <Link href={`/${lang}/upcoming`} className="text-sm text-blue-700 underline">
+          <Link href={`/${lang}/upcoming`} className={buttonStyles.ghost}>
             {d.dashboard.viewAll}
+            <ArrowRight aria-hidden />
           </Link>
         </div>
         <Table label={d.dashboard.nextUp}>
@@ -148,9 +162,9 @@ async function Dashboard({ params }: { params: Promise<{ lang: string }> }) {
           </thead>
           <tbody>
             {attention.slice(0, 8).map((r) => (
-              <tr key={r.equipment.id} className="hover:bg-neutral-50">
+              <tr key={r.equipment.id} className={rowLink}>
                 <td className={td}>
-                  <Link className="text-blue-700 underline" href={`/${lang}/equipment/${r.equipment.id}`}>
+                  <Link className={stretchedLink} href={`/${lang}/equipment/${r.equipment.id}`}>
                     {r.equipment.model}
                   </Link>
                 </td>
@@ -192,11 +206,11 @@ function StatTile({
     </>
   );
   const cls =
-    "block h-full rounded-lg border border-neutral-200 bg-white p-4 shadow-sm";
+    "block h-full rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition";
   return (
     <li>
       {href ? (
-        <Link href={href} className={`${cls} hover:border-blue-300`}>
+        <Link href={href} className={`${cls} hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md`}>
           {body}
         </Link>
       ) : (

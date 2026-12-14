@@ -10,45 +10,40 @@ export function NavLinks({
   lang,
   items,
   label,
-  languageLabel,
 }: {
   lang: Locale;
   items: NavItem[];
   label: string;
-  languageLabel: string;
 }) {
   const pathname = usePathname();
-  const rest = pathname.replace(/^\/(el|en)/, ""); // path without locale
-  const otherLang: Locale = lang === "el" ? "en" : "el";
+  const rest = pathname.replace(/^\/(el|en)(?=\/|$)/, ""); // path without locale
 
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-1 text-sm">
-      {items.map((item) => {
-        const active =
-          item.href === "" ? rest === "" || rest === "/" : rest.startsWith(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={`/${lang}${item.href}`}
-            aria-current={active ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 ${
-              active
-                ? "bg-blue-50 font-semibold text-blue-800"
-                : "text-neutral-700 hover:bg-neutral-100"
-            }`}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-      <Link
-        href={`/${otherLang}${rest}`}
-        hrefLang={otherLang}
-        lang={otherLang}
-        className="ml-2 rounded-md border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-100"
-      >
-        {languageLabel}
-      </Link>
+    // flex-1 + min-w-0: take the space between title and user, and allow
+    // shrinking below content width so overflow-x-auto can scroll.
+    <nav aria-label={label} className="no-scrollbar min-w-0 flex-1 overflow-x-auto">
+      {/* w-max + mx-auto: centred when it fits, scrolls from the start when not. */}
+      <ul className="mx-auto flex w-max items-center gap-0.5 text-sm">
+        {items.map((item) => {
+          const active =
+            item.href === "" ? rest === "" || rest === "/" : rest.startsWith(item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={`/${lang}${item.href}`}
+                aria-current={active ? "page" : undefined}
+                className={`block whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors ${
+                  active
+                    ? "bg-brand-100 text-brand-800"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
