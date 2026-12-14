@@ -31,10 +31,10 @@ describe("dates", () => {
   });
 });
 
-describe("computeStatus (matches the Excel sheet on 2026-12-14)", () => {
+describe("computeStatus (today = 2026-12-14)", () => {
   const today = "2026-12-14";
 
-  it("overdue: MINICAP 808, last 18/05/2023", () => {
+  it("overdue: last service 18/05/2023, 940 days late", () => {
     expect(computeStatus("2023-05-18", 12, today)).toEqual({
       lastService: "2023-05-18",
       nextService: "2024-05-18",

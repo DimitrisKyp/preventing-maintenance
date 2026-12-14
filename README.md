@@ -25,7 +25,7 @@ The web app adds **Χωρίς ιστορικό** for analysers with no service r
 npm install
 cp .env.example .env.local          # TURSO_DATABASE_URL=file:local.db
 npm run db:migrate                  # create the tables in local.db
-npm run import -- "C:\path\to\Συντηρήσεις_αναλυτών.xlsm"   # optional: load the Excel data
+npm run seed:demo                   # fictional demo data (or: npm run import -- "<file.xlsm>")
 npm run create-admin -- myname "My Full Name"            # prints a generated password
 npm run dev                         # http://localhost:3000
 ```
@@ -38,6 +38,7 @@ npm run dev                         # http://localhost:3000
 | `npm run db:generate` | After editing `src/db/schema.ts`: writes a new SQL migration into `drizzle/` |
 | `npm run db:migrate` | Applies pending migrations to the DB in `TURSO_DATABASE_URL` |
 | `npm run db:studio` | Opens a browser UI to inspect the database |
+| `npm run seed:demo [-- --reset]` | Fills the DB with **fictional** demo data (real models, invented clients/serials/technicians). Dates are relative to today, so the status mix always looks realistic |
 | `npm run import -- <file> [--reset]` | Imports sheets 1–2 of the workbook (`--reset` wipes equipment and services first) |
 | `npm run create-admin -- <user> "<name>"` | Creates or resets an admin (set `ADMIN_PASSWORD` to choose the password yourself) |
 
@@ -60,7 +61,8 @@ company tool, move to Vercel Pro or Railway. No code changes are needed.
    turso db tokens create pmvisit              # -> the auth token
    ```
 3. **Create the tables and data in production.** Put the Turso URL and token in `.env.local` temporarily,
-   then run `npm run db:migrate`, `npm run import -- <file>` and `npm run create-admin -- …`.
+   then run `npm run db:migrate`, `npm run seed:demo` (public/demo deployments must never contain real
+   customer data) and `npm run create-admin -- …`.
    Afterwards, switch `.env.local` back to `file:local.db`.
 4. **Vercel:** go to <https://vercel.com/new>, import the GitHub repo, and add the environment variables
    `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Then deploy. Every `git push` to `main` redeploys.
