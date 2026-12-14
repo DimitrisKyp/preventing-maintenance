@@ -8,9 +8,10 @@
  * --reset deletes existing equipment and service rows first.
  */
 import ExcelJS from "exceljs";
-import { db } from "../src/db";
+import { closeDb, db } from "../src/db";
 import { equipment, services, type NewEquipment, type NewService } from "../src/db/schema";
 import { parseFlexibleDate } from "../src/lib/dates";
+import { syncEquipmentIdSequence } from "../src/db/sequences";
 
 const file = process.argv[2];
 const reset = process.argv.includes("--reset");
@@ -95,7 +96,9 @@ async function main() {
         .onConflictDoUpdate({ target: equipment.id, set: { ...e, id: undefined } });
     }
     if (svcRows.length) await tx.insert(services).values(svcRows);
+    await syncEquipmentIdSequence(tx);
   });
+  await closeDb();
 
   console.log(`Imported ${eqRows.length} analysers and ${svcRows.length} service records.`);
   if (skipped.length) console.warn(`Skipped ${skipped.length} rows:\n  ${skipped.join("\n  ")}`);

@@ -4,7 +4,9 @@ import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
 import {
   EmptyRow,
   PageHeader,
+  rowLink,
   StatusBadge,
+  stretchedLink,
   Table,
   TableSkeleton,
   td,
@@ -60,10 +62,10 @@ async function Upcoming({ params, searchParams }: PageProps<"/[lang]/upcoming">)
               key={s ?? "all"}
               href={filterHref(s)}
               aria-current={status === s ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 ${
+              className={`rounded-full border px-3 py-1.5 font-medium transition-colors ${
                 status === s
-                  ? "border-blue-700 bg-blue-50 font-semibold text-blue-800"
-                  : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
+                  ? "border-brand-200 bg-brand-100 text-brand-800"
+                  : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
               }`}
             >
               {s ? d.upcoming.statuses[s] : d.upcoming.filterAll} (
@@ -90,13 +92,10 @@ async function Upcoming({ params, searchParams }: PageProps<"/[lang]/upcoming">)
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.equipment.id} className="hover:bg-neutral-50">
-              <td className={`${td} tabular-nums`}>{r.equipment.id}</td>
+            <tr key={r.equipment.id} className={rowLink}>
+              <td className={`${td} tabular-nums text-neutral-500`}>{r.equipment.id}</td>
               <td className={td}>
-                <Link
-                  href={`/${lang}/equipment/${r.equipment.id}`}
-                  className="text-blue-700 underline"
-                >
+                <Link href={`/${lang}/equipment/${r.equipment.id}`} className={stretchedLink}>
                   {r.equipment.model}
                 </Link>
               </td>

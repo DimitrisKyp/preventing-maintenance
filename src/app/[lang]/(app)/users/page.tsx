@@ -1,7 +1,17 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ButtonLink, PageHeader, Table, TableSkeleton, td, th } from "@/components/ui";
+import {
+  ButtonLink,
+  PageHeader,
+  rowLink,
+  stretchedLink,
+  Table,
+  TableSkeleton,
+  td,
+  th,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { listUsers } from "@/lib/data/admin";
@@ -29,7 +39,8 @@ async function Users({ params }: PageProps<"/[lang]/users">) {
         title={d.nav.users}
         actions={
           <ButtonLink variant="primary" href={`/${lang}/users/new`}>
-            + {d.users.new}
+            <Plus aria-hidden />
+            {d.users.new}
           </ButtonLink>
         }
       />
@@ -44,9 +55,9 @@ async function Users({ params }: PageProps<"/[lang]/users">) {
         </thead>
         <tbody>
           {rows.map((u) => (
-            <tr key={u.id} className="hover:bg-neutral-50">
+            <tr key={u.id} className={rowLink}>
               <td className={td}>
-                <Link href={`/${lang}/users/${u.id}`} className="text-blue-700 underline">
+                <Link href={`/${lang}/users/${u.id}`} className={stretchedLink}>
                   {u.username}
                 </Link>
               </td>

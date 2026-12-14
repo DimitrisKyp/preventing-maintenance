@@ -1,7 +1,9 @@
+import { LogOut, Microscope } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { NavLinks, type NavItem } from "@/components/nav-links";
+import { buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { toLocale, type Locale } from "@/i18n/config";
@@ -22,13 +24,20 @@ export default async function AppLayout({
       >
         {lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content"}
       </a>
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href={`/${lang}`} className="text-lg font-semibold text-blue-800">
+      {/* One row: title | nav (centred, scrolls if narrow) | user + logout */}
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
+          <Link
+            href={`/${lang}`}
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-semibold tracking-tight text-neutral-900"
+          >
+            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-700 text-white">
+              <Microscope aria-hidden className="size-4" />
+            </span>
             {d.app.title}
           </Link>
           {/* Reads the session cookie -> must stream behind Suspense. */}
-          <Suspense fallback={<div className="h-9 flex-1" />}>
+          <Suspense fallback={<div className="flex-1" />}>
             <UserNav lang={lang} />
           </Suspense>
         </div>
@@ -54,28 +63,25 @@ async function UserNav({ lang }: { lang: Locale }) {
   if (can(user, "read", "user")) items.push({ href: "/users", label: d.nav.users });
   if (can(user, "read", "audit")) items.push({ href: "/audit", label: d.nav.audit });
 
+  // A fragment: nav and user block become direct flex children of the header row.
   return (
-    <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
-      <NavLinks
-        lang={lang}
-        items={items}
-        label={d.nav.mainNav}
-        languageLabel={d.nav.language}
-      />
-      <div className="flex items-center gap-3 text-sm">
-        <span className="text-neutral-600">
-          {user.name} · <span className="text-neutral-500">{d.roles[user.role]}</span>
+    <>
+      <NavLinks lang={lang} items={items} label={d.nav.mainNav} />
+      <div className="flex shrink-0 items-center gap-3 whitespace-nowrap text-sm">
+        {/* Role only on very wide screens; always available as a tooltip. */}
+        <span className="hidden text-neutral-600 md:inline" title={d.roles[user.role]}>
+          {user.name}
+          <span className="hidden text-neutral-500 2xl:inline"> · {d.roles[user.role]}</span>
         </span>
         <form action={logout}>
           <input type="hidden" name="lang" value={lang} />
-          <button
-            type="submit"
-            className="rounded-md px-2 py-1 text-neutral-700 hover:bg-neutral-100"
-          >
-            {d.nav.logout}
+          <button type="submit" className={buttonStyles.secondary}>
+            <LogOut aria-hidden />
+            <span className="hidden xl:inline">{d.nav.logout}</span>
+            <span className="sr-only xl:hidden">{d.nav.logout}</span>
           </button>
         </form>
       </div>
-    </div>
+    </>
   );
 }

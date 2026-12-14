@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -37,6 +38,12 @@ export type SessionUser = {
 export async function validateSession(): Promise<SessionUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
+
+  // Everything below must run per request: it reads the clock (expiry) and
+  // live DB rows. With partial prefetching, cookies are available while
+  // prerendering, so the cookie read alone doesn't make this dynamic.
+  // io() suspends during prerender and resolves immediately on a real request.
+  await io();
 
   const id = hashToken(token);
   const [row] = await db

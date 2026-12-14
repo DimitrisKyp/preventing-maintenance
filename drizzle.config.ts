@@ -7,19 +7,16 @@ try {
   // No file (e.g. CI): rely on real environment variables.
 }
 
-const url = process.env.TURSO_DATABASE_URL || "file:local.db";
+// For migrations against Supabase prefer the "Session pooler" URL (port 5432);
+// the app itself uses the "Transaction pooler" URL (port 6543).
+const url = process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL;
 
-// Local file -> plain SQLite. Remote Turso -> needs the auth token.
-export default url.startsWith("file:")
-  ? defineConfig({
-      schema: "./src/db/schema.ts",
-      out: "./drizzle",
-      dialect: "sqlite",
-      dbCredentials: { url },
-    })
-  : defineConfig({
-      schema: "./src/db/schema.ts",
-      out: "./drizzle",
-      dialect: "turso",
-      dbCredentials: { url, authToken: process.env.TURSO_AUTH_TOKEN! },
-    });
+export default defineConfig({
+  schema: "./src/db/schema.ts",
+  out: "./drizzle",
+  dialect: "postgresql",
+  ...(url
+    ? { dbCredentials: { url } }
+    : // Local dev: the same PGlite folder the app uses.
+      { driver: "pglite", dbCredentials: { url: process.env.PGLITE_DIR ?? "./.pglite" } }),
+});

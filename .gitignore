@@ -41,5 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local SQLite database
+# local databases (SQLite file / embedded Postgres)
 local.db*
+.pglite*/
