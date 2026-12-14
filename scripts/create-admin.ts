@@ -7,7 +7,7 @@
  * from the Users page. Set ADMIN_PASSWORD to choose it yourself.
  */
 import { randomBytes } from "node:crypto";
-import { db } from "../src/db";
+import { closeDb, db } from "../src/db";
 import { users } from "../src/db/schema";
 import { hashPassword, PASSWORD_MIN_LENGTH } from "../src/lib/auth/password";
 
@@ -35,6 +35,7 @@ async function main() {
     .values(values)
     .onConflictDoUpdate({ target: users.username, set: values });
 
+  await closeDb();
   console.log(`Admin "${values.username}" is ready.`);
   if (!process.env.ADMIN_PASSWORD) console.log(`Password: ${password}`);
 }

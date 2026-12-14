@@ -17,14 +17,14 @@ Status rules are the same as the macro. The next service is the last service plu
 
 The web app adds **Χωρίς ιστορικό** for analysers with no service recorded yet; Excel hid these. Inactive analysers are excluded.
 
-**Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind · Drizzle ORM · SQLite/libSQL (local file in dev, Turso in production) · Argon2id + database sessions.
+**Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind · Drizzle ORM · PostgreSQL (embedded PGlite in dev, Supabase in production) · Argon2id + database sessions.
 
 ## Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local          # TURSO_DATABASE_URL=file:local.db
-npm run db:migrate                  # create the tables in local.db
+cp .env.example .env.local          # leave DATABASE_URL empty -> embedded Postgres in ./.pglite
+npm run db:migrate                  # create the tables
 npm run seed:demo                   # fictional demo data (or: npm run import -- "<file.xlsm>")
 npm run create-admin -- myname "My Full Name"            # prints a generated password
 npm run dev                         # http://localhost:3000
@@ -36,11 +36,15 @@ npm run dev                         # http://localhost:3000
 | `npm test` | Unit tests for the date and status logic (Vitest) |
 | `npm run typecheck` / `lint` | TypeScript and ESLint |
 | `npm run db:generate` | After editing `src/db/schema.ts`: writes a new SQL migration into `drizzle/` |
-| `npm run db:migrate` | Applies pending migrations to the DB in `TURSO_DATABASE_URL` |
+| `npm run db:migrate` | Applies pending migrations (`MIGRATION_DATABASE_URL`, else `DATABASE_URL`, else local PGlite) |
 | `npm run db:studio` | Opens a browser UI to inspect the database |
 | `npm run seed:demo [-- --reset]` | Fills the DB with **fictional** demo data (real models, invented clients/serials/technicians). Dates are relative to today, so the status mix always looks realistic |
 | `npm run import -- <file> [--reset]` | Imports sheets 1–2 of the workbook (`--reset` wipes equipment and services first) |
 | `npm run create-admin -- <user> "<name>"` | Creates or resets an admin (set `ADMIN_PASSWORD` to choose the password yourself) |
+
+> **Local database = one process at a time.** PGlite (the embedded Postgres) lets only one process open
+> `./.pglite`. **Stop `npm run dev` before running `db:migrate`, `seed:demo`, `import` or `create-admin`.**
+> To start over: delete the `.pglite` folder and run `db:migrate` + `seed:demo` again.
 
 > **Windows note:** if `npm test` fails with *"failed to find the current suite"*, your terminal is in
 > `c:\…` (lowercase drive). Run `cd C:\Users\…\pmvisit` (uppercase `C:`) and try again. It's a known
@@ -48,29 +52,35 @@ npm run dev                         # http://localhost:3000
 
 ## Deploy (about €10–15/year, just the domain)
 
-Vercel Hobby and Turso's free tier are free for **personal, non-commercial** use. If this becomes a
-company tool, move to Vercel Pro or Railway. No code changes are needed.
+Vercel Hobby is free for **personal, non-commercial** use, and Supabase has a free plan. If this becomes
+a company tool, move to paid plans or the company's own servers (any Node.js 20+ host plus any
+PostgreSQL). No code changes are needed, only environment variables.
 
-1. **Push to GitHub.** Create a private repository and push this folder.
-2. **Create the production database (Turso):**
+1. **Create the database (Supabase):** at <https://supabase.com/dashboard> create a project. Pick region
+   **Frankfurt (eu-central-1)**, the closest to Greece, and save the database password.
+   Then open **Connect** and copy two connection strings:
+   - **Transaction pooler** (port **6543**): the app uses this. Serverless functions open many short
+     connections, and the pooler shares a few real ones between them.
+   - **Session pooler** (port **5432**): use this for migrations.
+2. **Create the tables and demo data.** Temporarily put both URLs in `.env.local`
+   (`DATABASE_URL` = transaction pooler, `MIGRATION_DATABASE_URL` = session pooler), then run:
    ```bash
-   # install the CLI: https://docs.turso.tech/cli/installation  (on Windows use WSL, or the web dashboard)
-   turso auth signup
-   turso db create pmvisit --location fra      # Frankfurt: closest to Greece
-   turso db show pmvisit --url                 # -> libsql://pmvisit-<you>.turso.io
-   turso db tokens create pmvisit              # -> the auth token
+   npm run db:migrate
+   npm run seed:demo                 # public/demo deployments must never contain real customer data
+   npm run create-admin -- myname "My Full Name"
    ```
-3. **Create the tables and data in production.** Put the Turso URL and token in `.env.local` temporarily,
-   then run `npm run db:migrate`, `npm run seed:demo` (public/demo deployments must never contain real
-   customer data) and `npm run create-admin -- …`.
-   Afterwards, switch `.env.local` back to `file:local.db`.
-4. **Vercel:** go to <https://vercel.com/new>, import the GitHub repo, and add the environment variables
-   `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Then deploy. Every `git push` to `main` redeploys.
-5. **Domain:** buy one (Cloudflare Registrar, Namecheap, or Papaki for `.gr`). In Vercel, open
+   Afterwards, empty `DATABASE_URL` / `MIGRATION_DATABASE_URL` in `.env.local` again to return to the local DB.
+3. **Vercel:** go to <https://vercel.com/new>, import the GitHub repo, add the environment variable
+   `DATABASE_URL` (the **transaction pooler** URL), and deploy. Every push to the production branch
+   (`main` by default) redeploys; other branches such as `develop` get preview URLs.
+4. **Domain:** buy one (Cloudflare Registrar, Namecheap, or Papaki for `.gr`). In Vercel, open
    *Project → Settings → Domains*, add it, and create the DNS record Vercel shows you. HTTPS is automatic.
 
 **Schema changes later:** edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in
-`drizzle/`, and run `npm run db:migrate` against Turso before or right after deploying.
+`drizzle/`, and run `npm run db:migrate` against Supabase before or right after deploying.
+
+**Free-plan note:** Supabase pauses free projects after a period of inactivity (check their current
+terms). Restore it from the dashboard, or keep it active by using the app regularly.
 
 ## Where things live
 
@@ -112,6 +122,9 @@ real protection.
   Deactivating a user ends their sessions immediately.
 - CSRF: Server Actions reject requests whose `Origin` doesn't match the site, and `SameSite=Lax` adds
   a second layer.
+- **Row Level Security is enabled on every table** (with no policies). Supabase auto-exposes `public`
+  tables through its REST API, so RLS ensures nothing is readable that way. The app connects as the
+  table owner, which RLS doesn't restrict. Never put the database URL in client code.
 - Open redirects are blocked: `returnTo` must stay inside the app.
 - CSV/XLSX export neutralises formula injection (cells starting with `= + - @`).
 - **Not yet implemented:** login rate limiting. Add it before exposing the app widely, for example

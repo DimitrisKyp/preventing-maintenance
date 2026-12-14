@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
+import { syncEquipmentIdSequence } from "@/db/sequences";
 import { EQUIPMENT_STATUSES, equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
@@ -75,6 +76,7 @@ export async function saveEquipment(
       .insert(equipment)
       .values({ ...data, ...(requestedId ? { id: requestedId } : {}) })
       .returning({ id: equipment.id });
+    if (requestedId) await syncEquipmentIdSequence(db);
     await audit(user, "create", "equipment", row.id, data);
     id = row.id;
   }

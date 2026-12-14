@@ -16,20 +16,16 @@ export default function AuditPage(props: PageProps<"/[lang]/audit">) {
   );
 }
 
-function formatDetails(json: string | null): string {
-  if (!json) return "";
-  try {
-    const obj = JSON.parse(json) as Record<string, unknown>;
-    return Object.entries(obj)
-      .map(([k, v]) =>
-        Array.isArray(v) && v.length === 2
-          ? `${k}: ${String(v[0] ?? "")} → ${String(v[1] ?? "")}`
-          : `${k}: ${String(v ?? "")}`,
-      )
-      .join("\n");
-  } catch {
-    return json;
-  }
+// `details` is a jsonb column, so it already arrives as an object.
+function formatDetails(details: Record<string, unknown> | null): string {
+  if (!details) return "";
+  return Object.entries(details)
+    .map(([k, v]) =>
+      Array.isArray(v) && v.length === 2
+        ? `${k}: ${String(v[0] ?? "")} → ${String(v[1] ?? "")}`
+        : `${k}: ${String(v ?? "")}`,
+    )
+    .join("\n");
 }
 
 async function Audit({ params }: PageProps<"/[lang]/audit">) {

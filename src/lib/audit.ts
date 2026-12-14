@@ -28,6 +28,6 @@ export async function audit(
     action,
     entity,
     entityId: entityId == null ? null : String(entityId),
-    details: details ? JSON.stringify(details) : null,
+    details: details ?? null, // jsonb column: pass the object itself
   });
 }

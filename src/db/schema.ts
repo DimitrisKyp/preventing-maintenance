@@ -1,81 +1,96 @@
-import { sql } from "drizzle-orm";
 import {
-  integer,
-  sqliteTable,
-  text,
+  boolean,
+  date,
   index,
-} from "drizzle-orm/sqlite-core";
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
 // The schema is the single source of truth: Drizzle generates the SQL
 // migrations from it AND we infer TypeScript types from it (see bottom).
+//
+// Every table calls .enableRLS(): Supabase auto-exposes tables in the
+// `public` schema through its REST API. RLS on + no policies = that API can
+// read nothing. Our server connects as the table owner, so it's unaffected.
 // ---------------------------------------------------------------------------
 
-export const ROLES = ["admin", "tech", "viewer"] as const;
+// pgEnum = a real Postgres type: the DATABASE rejects invalid values.
+export const roleEnum = pgEnum("role", ["admin", "tech", "viewer"]);
+export const ROLES = roleEnum.enumValues;
 export type Role = (typeof ROLES)[number]; // "admin" | "tech" | "viewer"
 
-export const EQUIPMENT_STATUSES = ["active", "inactive"] as const;
+export const equipmentStatusEnum = pgEnum("equipment_status", ["active", "inactive"]);
+export const EQUIPMENT_STATUSES = equipmentStatusEnum.enumValues;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
 
-const createdAt = () =>
-  integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .default(sql`(unixepoch())`);
+export const auditActionEnum = pgEnum("audit_action", ["create", "update", "delete", "login"]);
+export const AUDIT_ACTIONS = auditActionEnum.enumValues;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export const users = sqliteTable("users", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+// timestamptz: stores an absolute instant (UTC internally).
+const createdAt = () =>
+  timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable("users", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role", { enum: ROLES }).notNull().default("viewer"),
-  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  role: roleEnum("role").notNull().default("viewer"),
+  active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
-});
+}).enableRLS();
 
 // Database sessions: the browser holds a random token, we store only its
 // SHA-256 hash. A stolen DB backup therefore can't be used to log in.
-export const sessions = sqliteTable(
+export const sessions = pgTable(
   "sessions",
   {
     id: text("id").primaryKey(), // sha256(token) as hex
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
-);
+).enableRLS();
 
 // Sheet "Εξοπλισμός". `id` is the human "ID Αναλυτή" from the Excel file.
-export const equipment = sqliteTable("equipment", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+// "BY DEFAULT" (not "ALWAYS") so we can also insert a chosen ID; see
+// src/db/sequences.ts for keeping the counter in sync afterwards.
+export const equipment = pgTable("equipment", {
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
   model: text("model").notNull(),
   customer: text("customer").notNull(),
   city: text("city").notNull().default(""),
   serialNumber: text("serial_number").notNull().default(""),
-  status: text("status", { enum: EQUIPMENT_STATUSES })
-    .notNull()
-    .default("active"),
+  status: equipmentStatusEnum("status").notNull().default("active"),
   frequencyMonths: integer("frequency_months").notNull().default(12),
   technician: text("technician").notNull().default(""), // default technician
   serviceType: text("service_type").notNull().default(""), // default type
   notes: text("notes").notNull().default(""),
   createdAt: createdAt(),
-});
+}).enableRLS();
 
 // Sheet "Ιστορικό Service". Model / S/N / customer are NOT copied here like in
 // Excel: they're joined from `equipment` when needed (no duplicated data).
-export const services = sqliteTable(
+export const services = pgTable(
   "services",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     equipmentId: integer("equipment_id")
       .notNull()
       // "restrict": you can't delete an analyser that has history.
       // The UI suggests marking it inactive instead.
       .references(() => equipment.id, { onDelete: "restrict" }),
-    // Date-only values stored as "YYYY-MM-DD" text: no timezone surprises.
-    serviceDate: text("service_date").notNull(),
+    // A real DATE column, read/written as "YYYY-MM-DD" strings in TypeScript:
+    // a calendar day has no timezone, so we never turn it into a JS Date.
+    serviceDate: date("service_date", { mode: "string" }).notNull(),
     serviceType: text("service_type").notNull().default(""),
     technician: text("technician").notNull().default(""),
     notes: text("notes").notNull().default(""),
@@ -85,27 +100,25 @@ export const services = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("services_equipment_idx").on(t.equipmentId, t.serviceDate)],
-);
+).enableRLS();
 
-export const AUDIT_ACTIONS = ["create", "update", "delete", "login"] as const;
-export type AuditAction = (typeof AUDIT_ACTIONS)[number];
-
-export const auditLog = sqliteTable(
+export const auditLog = pgTable(
   "audit_log",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     userId: integer("user_id").references(() => users.id, {
       onDelete: "set null",
     }),
     userName: text("user_name").notNull(), // snapshot, survives user deletion
-    action: text("action", { enum: AUDIT_ACTIONS }).notNull(),
+    action: auditActionEnum("action").notNull(),
     entity: text("entity").notNull(), // "equipment" | "service" | "user" ...
     entityId: text("entity_id"),
-    details: text("details"), // JSON string with the changed values
+    // jsonb: real JSON the database can index and query.
+    details: jsonb("details").$type<Record<string, unknown>>(),
     createdAt: createdAt(),
   },
   (t) => [index("audit_created_idx").on(t.createdAt)],
-);
+).enableRLS();
 
 // Inferred row types — use these everywhere instead of hand-written interfaces.
 export type User = typeof users.$inferSelect;

@@ -10,10 +10,11 @@
  * it is run. A seeded PRNG makes the output identical on every run.
  */
 import { count } from "drizzle-orm";
-import { db } from "../src/db";
+import { closeDb, db } from "../src/db";
 import { equipment, services, type NewEquipment, type NewService } from "../src/db/schema";
 import { addMonths, todayISO, type ISODate } from "../src/lib/dates";
 import type { ServiceStatus } from "../src/lib/maintenance";
+import { syncEquipmentIdSequence } from "../src/db/sequences";
 
 const reset = process.argv.includes("--reset");
 
@@ -97,6 +98,7 @@ async function main() {
   const [{ n }] = await db.select({ n: count() }).from(equipment);
   if (n > 0 && !reset) {
     console.error(`The database already has ${n} analysers. Use --reset to replace them.`);
+    await closeDb();
     process.exit(1);
   }
 
@@ -144,8 +146,10 @@ async function main() {
     }
     await tx.insert(equipment).values(eqRows);
     await tx.insert(services).values(svcRows);
+    await syncEquipmentIdSequence(tx);
   });
 
+  await closeDb();
   console.log(`Seeded ${eqRows.length} demo analysers and ${svcRows.length} service records (today = ${today}).`);
 }
 
