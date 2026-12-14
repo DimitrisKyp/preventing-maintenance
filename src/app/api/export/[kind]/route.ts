@@ -5,6 +5,12 @@ import { filterEquipment, parseEquipmentFilters } from "@/lib/equipment-filters"
 import { listServices } from "@/lib/data/services";
 import { getUpcoming } from "@/lib/data/upcoming";
 import { formatDate, todayISO } from "@/lib/dates";
+import {
+  EQUIPMENT_COLUMNS,
+  SERVICE_COLUMNS,
+  type EquipmentColumnKey,
+  type ServiceColumnKey,
+} from "@/lib/spreadsheet-columns";
 import { toLocale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 
@@ -16,6 +22,8 @@ async function buildSheet(
   params: URLSearchParams,
 ): Promise<Sheet | null> {
   const e = d.equipment;
+  // Equipment + services use the shared column definitions, so the import
+  // (which reads the same columns) always accepts what the export writes.
   if (kind === "equipment") {
     const rows = filterEquipment(
       await listEquipment(),
@@ -23,17 +31,28 @@ async function buildSheet(
     );
     return {
       name: d.nav.equipment,
-      headers: [e.id, e.model, e.customer, e.city, e.serialNumber, e.status, e.frequencyMonths, e.technician, e.serviceType, e.notes],
-      rows: rows.map((r) => [r.id, r.model, r.customer, r.city, r.serialNumber, e.statuses[r.status], r.frequencyMonths, r.technician, r.serviceType, r.notes]),
+      headers: EQUIPMENT_COLUMNS.map((c) => c.label(d)),
+      rows: rows.map((r) => {
+        const cells: Record<EquipmentColumnKey, string | number> = {
+          ...r,
+          status: e.statuses[r.status],
+        };
+        return EQUIPMENT_COLUMNS.map((c) => cells[c.key]);
+      }),
     };
   }
   if (kind === "services") {
     const rows = await listServices();
-    const s = d.service;
     return {
       name: d.nav.services,
-      headers: [e.id, e.model, e.serialNumber, e.customer, s.date, s.type, s.technician, s.notes],
-      rows: rows.map((r) => [r.equipmentId, r.model, r.serialNumber, r.customer, formatDate(r.serviceDate), r.serviceType, r.technician, r.notes]),
+      headers: SERVICE_COLUMNS.map((c) => c.label(d)),
+      rows: rows.map((r) => {
+        const cells: Record<ServiceColumnKey, string | number> = {
+          ...r,
+          serviceDate: formatDate(r.serviceDate),
+        };
+        return SERVICE_COLUMNS.map((c) => cells[c.key]);
+      }),
     };
   }
   if (kind === "upcoming") {

@@ -3,39 +3,15 @@
 import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { db } from "@/db";
 import { syncEquipmentIdSequence } from "@/db/sequences";
-import { EQUIPMENT_STATUSES, equipment, services } from "@/db/schema";
+import { equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
 import { actionContext,
   firstErrors, formValues, type FormState } from "@/lib/forms";
-import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
-
-function schema(d: Dictionary) {
-  const text = z.string().trim().max(200);
-  return z.object({
-    id: z
-      .string()
-      .trim()
-      .transform((v) => (v === "" ? undefined : Number(v)))
-      .pipe(z.number({ error: d.errors.invalidNumber }).int().positive().optional()),
-    model: text.min(1, d.errors.required),
-    customer: text.min(1, d.errors.required),
-    city: text,
-    serialNumber: text,
-    status: z.enum(EQUIPMENT_STATUSES),
-    frequencyMonths: z.coerce
-      .number({ error: d.errors.invalidNumber })
-      .int(d.errors.invalidNumber)
-      .min(1, d.errors.invalidNumber)
-      .max(120, d.errors.invalidNumber),
-    technician: text,
-    serviceType: text,
-    notes: z.string().trim().max(2000),
-  });
-}
+import { equipmentSchema } from "@/lib/validation";
+import { getDictionary } from "@/i18n/dictionaries";
 
 export async function saveEquipment(
   _prev: FormState,
@@ -53,7 +29,7 @@ export async function saveEquipment(
     throw e;
   }
 
-  const parsed = schema(d).safeParse({ id: "", ...values });
+  const parsed = equipmentSchema(d).safeParse({ id: "", ...values });
   if (!parsed.success) return { errors: firstErrors(parsed.error), values };
   const { id: requestedId, ...data } = parsed.data;
 

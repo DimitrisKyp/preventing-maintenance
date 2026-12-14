@@ -3,12 +3,10 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { db } from "@/db";
 import { equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
-import { isValidISODate } from "@/lib/dates";
 import {
   actionContext,
   firstErrors,
@@ -16,24 +14,8 @@ import {
   safeReturnTo,
   type FormState,
 } from "@/lib/forms";
-import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
-
-function schema(d: Dictionary) {
-  const text = z.string().trim().max(200);
-  return z.object({
-    equipmentId: z.coerce
-      .number({ error: d.errors.required })
-      .int()
-      .positive(d.errors.required),
-    serviceDate: z
-      .string()
-      .trim()
-      .refine(isValidISODate, d.errors.invalidDate),
-    serviceType: text,
-    technician: text,
-    notes: z.string().trim().max(2000),
-  });
-}
+import { serviceSchema } from "@/lib/validation";
+import { getDictionary } from "@/i18n/dictionaries";
 
 export async function saveService(
   _prev: FormState,
@@ -51,7 +33,7 @@ export async function saveService(
     throw e;
   }
 
-  const parsed = schema(d).safeParse(values);
+  const parsed = serviceSchema(d).safeParse(values);
   if (!parsed.success) return { errors: firstErrors(parsed.error), values };
   const data = parsed.data;
 

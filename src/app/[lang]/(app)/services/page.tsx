@@ -1,6 +1,7 @@
 import { Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ImportDialog } from "@/components/import-dialog";
 import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
 import {
   ButtonLink,
@@ -43,6 +44,9 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
         title={d.nav.services}
         actions={
           <>
+            {can(user, "create", "service") && (
+              <ImportDialog kind="services" lang={lang} t={d.import} cancelLabel={d.common.cancel} />
+            )}
             <ExportLinks lang={lang} kind="services" t={d.common} />
             {can(user, "create", "service") && (
               <ButtonLink variant="primary" href={`/${lang}/services/new`}>

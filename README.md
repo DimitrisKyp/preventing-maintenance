@@ -40,11 +40,17 @@ npm run dev                         # http://localhost:3000
 | `npm run db:studio` | Opens a browser UI to inspect the database |
 | `npm run seed:demo [-- --reset]` | Fills the DB with **fictional** demo data (real models, invented clients/serials/technicians). Dates are relative to today, so the status mix always looks realistic |
 | `npm run import -- <file> [--reset]` | Imports sheets 1–2 of the workbook (`--reset` wipes equipment and services first) |
+| `npm run db:clear [-- --yes]` | Empties analysers, service records and the audit log, **keeps users**, restarts IDs at 1. Without `--yes` it is a dry run that prints the target database and row counts |
 | `npm run create-admin -- <user> "<name>"` | Creates or resets an admin (set `ADMIN_PASSWORD` to choose the password yourself) |
 
 > **Local database = one process at a time.** PGlite (the embedded Postgres) lets only one process open
 > `./.pglite`. **Stop `npm run dev` before running `db:migrate`, `seed:demo`, `import` or `create-admin`.**
 > To start over: delete the `.pglite` folder and run `db:migrate` + `seed:demo` again.
+>
+> **Shared database option:** set `DATABASE_URL` in `.env.local` to the same Supabase
+> transaction-pooler URL as production. Local and live then share one database (no PGlite,
+> no restart problems), but **everything you do locally changes live data**. Never run
+> `seed:demo -- --reset` or `db:clear -- --yes` against it once it holds real data.
 
 > **Windows note:** if `npm test` fails with *"failed to find the current suite"*, your terminal is in
 > `c:\…` (lowercase drive). Run `cd C:\Users\…\pmvisit` (uppercase `C:`) and try again. It's a known
@@ -95,8 +101,9 @@ src/
   app/actions/             Server Actions (all writes): auth -> validate (zod) -> write -> audit
   app/[lang]/(app)/        the pages; per-user content streams inside <Suspense>
   app/api/export/[kind]/   Excel/CSV downloads
+  app/actions/import.ts    in-app Excel/CSV import (preview -> confirm); pure logic in lib/import/
   i18n/                    Greek/English dictionaries (English is type-checked against Greek)
-scripts/                   import-excel.ts, create-admin.ts
+scripts/                   import-excel.ts, create-admin.ts, seed-demo.ts, clear-data.ts
 ```
 
 ## Roles
@@ -126,7 +133,10 @@ real protection.
   tables through its REST API, so RLS ensures nothing is readable that way. The app connects as the
   table owner, which RLS doesn't restrict. Never put the database URL in client code.
 - Open redirects are blocked: `returnTo` must stay inside the app.
-- CSV/XLSX export neutralises formula injection (cells starting with `= + - @`).
+- CSV/XLSX export neutralises formula injection (cells starting with `= + - @`); the import undoes that prefix.
+- In-app import (admin + tech): the preview step never writes; the confirm step re-validates every
+  selected row on the server (browser data is never trusted) and inserts in one transaction.
+  Same columns as the export, Greek or English headers, `,`/`;` CSV in UTF-8 or Windows-1253, max 1 MB / 2,000 rows.
 - **Not yet implemented:** login rate limiting. Add it before exposing the app widely, for example
   with Vercel's firewall rules or an `@upstash/ratelimit` check in the login action.
 
