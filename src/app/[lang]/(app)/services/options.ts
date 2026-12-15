@@ -11,6 +11,5 @@ export async function getEquipmentOptions(includeId?: number): Promise<Equipment
       id: e.id,
       label: `#${e.id} · ${e.model} · S/N ${e.serialNumber} · ${e.customer}`,
       serviceType: e.serviceType,
-      technician: e.technician,
     }));
 }

@@ -32,13 +32,13 @@ export function EquipmentFilterBar({
       key={JSON.stringify(filters)}
       role="search"
       aria-label={d.common.filter}
-      className="mb-4 flex flex-wrap items-end gap-3"
+      className="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap"
     >
       <div>
         <label htmlFor="f-model" className={label}>
           {d.equipment.model}
         </label>
-        <AutoSubmitSelect id="f-model" name="model" defaultValue={filters.model} className={`${inputClass} w-48`}>
+        <AutoSubmitSelect id="f-model" name="model" defaultValue={filters.model} className={`${inputClass} md:w-48`}>
           <option value="">{d.common.all}</option>
           {options.models.map((m) => (
             <option key={m} value={m}>
@@ -51,7 +51,7 @@ export function EquipmentFilterBar({
         <label htmlFor="f-customer" className={label}>
           {d.equipment.customer}
         </label>
-        <AutoSubmitSelect id="f-customer" name="customer" defaultValue={filters.customer} className={`${inputClass} w-64`}>
+        <AutoSubmitSelect id="f-customer" name="customer" defaultValue={filters.customer} className={`${inputClass} md:w-64`}>
           <option value="">{d.common.all}</option>
           {options.customers.map((c) => (
             <option key={c} value={c}>
@@ -64,7 +64,7 @@ export function EquipmentFilterBar({
         <label htmlFor="f-status" className={label}>
           {d.equipment.status}
         </label>
-        <AutoSubmitSelect id="f-status" name="status" defaultValue={filters.status} className={`${inputClass} w-36`}>
+        <AutoSubmitSelect id="f-status" name="status" defaultValue={filters.status} className={`${inputClass} md:w-36`}>
           <option value="">{d.common.all}</option>
           {EQUIPMENT_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -73,7 +73,7 @@ export function EquipmentFilterBar({
           ))}
         </AutoSubmitSelect>
       </div>
-      <div className="min-w-56 flex-1">
+      <div className="md:min-w-56 md:flex-1">
         <label htmlFor="f-q" className={label}>
           {d.common.search}
         </label>

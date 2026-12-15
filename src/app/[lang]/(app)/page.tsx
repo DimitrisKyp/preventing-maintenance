@@ -163,15 +163,15 @@ async function Dashboard({ params }: { params: Promise<{ lang: string }> }) {
           <tbody>
             {attention.slice(0, 8).map((r) => (
               <tr key={r.equipment.id} className={rowLink}>
-                <td className={td}>
+                <td data-m="title" className={td}>
                   <Link className={stretchedLink} href={`/${lang}/equipment/${r.equipment.id}`}>
                     {r.equipment.model}
                   </Link>
                 </td>
-                <td className={td}>{r.equipment.customer}</td>
-                <td className={td}>{formatDate(r.nextService)}</td>
+                <td data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
+                <td data-m="sub" className={td}>{formatDate(r.nextService)}</td>
                 <td className={`${td} text-right tabular-nums`}>{r.daysLeft}</td>
-                <td className={td}>
+                <td data-m="side" className={td}>
                   <StatusBadge status={r.status} label={d.upcoming.statuses[r.status]} />
                 </td>
               </tr>
@@ -206,7 +206,7 @@ function StatTile({
     </>
   );
   const cls =
-    "block h-full rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition";
+    "block h-full rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition md:p-5";
   return (
     <li>
       {href ? (

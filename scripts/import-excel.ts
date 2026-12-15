@@ -10,6 +10,7 @@
 import ExcelJS from "exceljs";
 import { closeDb, db } from "../src/db";
 import { equipment, services, type NewEquipment, type NewService } from "../src/db/schema";
+import { DEFAULT_SERVICE_TYPE } from "../src/lib/service-type";
 import { parseFlexibleDate } from "../src/lib/dates";
 import { syncEquipmentIdSequence } from "../src/db/sequences";
 
@@ -54,7 +55,7 @@ async function main() {
       status: status.toLocaleUpperCase("el").startsWith("ΑΝΕΝΕΡΓ") ? "inactive" : "active",
       frequencyMonths: Number(cellText(row.getCell(7).value)) || 12,
       technician: cellText(row.getCell(8).value),
-      serviceType: cellText(row.getCell(9).value),
+      serviceType: cellText(row.getCell(9).value) || DEFAULT_SERVICE_TYPE,
       notes: cellText(row.getCell(10).value),
     });
   });

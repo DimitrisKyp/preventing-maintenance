@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { saveUser } from "@/app/actions/users";
-import { SubmitButton } from "@/components/client";
+import { PasswordInput, SubmitButton } from "@/components/client";
 import { ButtonLink, Field, fieldProps, FormMessage, inputClass } from "@/components/ui";
 import type { Role } from "@/db/schema";
 import type { PublicUser } from "@/lib/data/admin";
@@ -18,7 +18,7 @@ export function UserForm({
   initial,
 }: {
   lang: Locale;
-  d: Pick<Dictionary, "users" | "roles" | "common">;
+  d: Pick<Dictionary, "auth" | "users" | "roles" | "common">;
   initial?: PublicUser;
 }) {
   const [state, action] = useActionState(saveUser, undefined);
@@ -56,12 +56,12 @@ export function UserForm({
         error={err.password}
         help={initial ? t.passwordKeep : undefined}
       >
-        <input
+        <PasswordInput
           {...fieldProps("password", err.password, initial ? t.passwordKeep : undefined)}
-          type="password"
           autoComplete="new-password"
           required={!initial}
-          className={inputClass}
+          showLabel={d.auth.showPassword}
+          hideLabel={d.auth.hidePassword}
         />
       </Field>
       <label className="flex items-center gap-2 text-sm">

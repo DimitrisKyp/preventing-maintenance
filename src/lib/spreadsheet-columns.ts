@@ -6,7 +6,12 @@ import type { Dictionary } from "@/i18n/dictionaries";
 
 export type ImportKind = "equipment" | "services";
 
-type Column<K extends string> = { key: K; label: (d: Dictionary) => string };
+type Column<K extends string> = {
+  key: K;
+  label: (d: Dictionary) => string;
+  /** Older header names the import still accepts. */
+  aliases?: readonly string[];
+};
 
 export const EQUIPMENT_COLUMNS = [
   { key: "id", label: (d) => d.equipment.id },
@@ -16,7 +21,9 @@ export const EQUIPMENT_COLUMNS = [
   { key: "serialNumber", label: (d) => d.equipment.serialNumber },
   { key: "status", label: (d) => d.equipment.status },
   { key: "frequencyMonths", label: (d) => d.equipment.frequencyMonths },
-  { key: "technician", label: (d) => d.equipment.technician },
+  // The technician who INSTALLED the analyser. Older exports and the original
+  // workbook call this column just "Τεχνικός" / "Technician".
+  { key: "technician", label: (d) => d.equipment.technician, aliases: ["Τεχνικός", "Technician"] },
   { key: "serviceType", label: (d) => d.equipment.serviceType },
   { key: "notes", label: (d) => d.equipment.notes },
 ] as const satisfies readonly Column<string>[];

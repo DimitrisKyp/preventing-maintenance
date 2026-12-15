@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
-import { SubmitButton } from "@/components/client";
+import { PasswordInput, SubmitButton } from "@/components/client";
 import { Field, FormMessage, inputClass } from "@/components/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
@@ -27,13 +27,13 @@ export function LoginForm({ lang, t }: { lang: Locale; t: Dictionary["auth"] }) 
         />
       </Field>
       <Field label={t.password} name="password">
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
-          className={inputClass}
+          showLabel={t.showPassword}
+          hideLabel={t.hidePassword}
         />
       </Field>
       <SubmitButton label={t.submit} pendingLabel={t.submitting} />

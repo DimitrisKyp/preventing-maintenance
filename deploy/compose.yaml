@@ -1,0 +1,66 @@
+# Guide: docs/self-hosting.md. Settings come from deploy/.env
+name: pmvisit
+
+x-database-url: &database-url
+  DATABASE_URL: postgresql://pmvisit:${POSTGRES_PASSWORD:?Set it in deploy/.env}@db:5432/pmvisit
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pmvisit
+      POSTGRES_DB: pmvisit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pmvisit", "-d", "pmvisit"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Creates/updates the tables, then exits. Also used for one-off commands.
+  tools:
+    build:
+      context: ..
+      target: tools
+    environment: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ..
+      target: app
+    restart: unless-stopped
+    environment: *database-url
+    depends_on:
+      tools:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/el/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  # HTTPS. The only service reachable from outside.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set it in deploy/.env}
+      TLS_MODE: ${TLS_MODE:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - app
+
+volumes:
+  db-data:
+  caddy-data:

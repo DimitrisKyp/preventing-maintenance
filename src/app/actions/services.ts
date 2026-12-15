@@ -14,6 +14,7 @@ import {
   safeReturnTo,
   type FormState,
 } from "@/lib/forms";
+import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
 import { serviceSchema } from "@/lib/validation";
 import { getDictionary } from "@/i18n/dictionaries";
 
@@ -43,9 +44,11 @@ export async function saveService(
     .where(eq(equipment.id, data.equipmentId));
   if (!eq_) return { errors: { equipmentId: d.errors.notFound }, values };
 
-  // Port of the VBA `FillIfEmpty`: default type/technician from the analyser.
-  data.serviceType ||= eq_.serviceType;
-  data.technician ||= eq_.technician;
+  // Port of the VBA `FillIfEmpty`: default type from the analyser.
+  data.serviceType ||= eq_.serviceType || DEFAULT_SERVICE_TYPE;
+  // New records default to the logged-in user. Not on edit: the editor isn't
+  // necessarily the person who did the service.
+  if (!existingId) data.technician ||= user.name;
 
   if (existingId) {
     const [before] = await db.select().from(services).where(eq(services.id, existingId));

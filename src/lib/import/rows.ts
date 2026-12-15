@@ -1,6 +1,7 @@
 import type { ZodError } from "zod";
 import type { EquipmentStatus } from "@/db/schema";
 import { parseFlexibleDate } from "@/lib/dates";
+import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
 import { columnsFor, type ImportKind } from "@/lib/spreadsheet-columns";
 import { searchKey } from "@/lib/text";
 import { equipmentSchema, serviceSchema } from "@/lib/validation";
@@ -72,6 +73,7 @@ export function readTable(
   for (const c of columns) {
     byHeader.set(searchKey(c.key), c.key);
     for (const l of locales) byHeader.set(searchKey(c.label(getDictionary(l))), c.key);
+    if ("aliases" in c) for (const a of c.aliases) byHeader.set(searchKey(a), c.key);
   }
 
   const headerIndex = table.findIndex((r) => r.some((v) => v.trim() !== ""));
@@ -113,11 +115,10 @@ export type ExistingEquipment = {
   customer: string;
   serialNumber: string;
   serviceType: string;
-  technician: string;
 };
 
 /** Natural key: model + S/N, or model + customer when there is no S/N. */
-function equipmentKey(e: { model: string; serialNumber: string; customer: string }) {
+export function equipmentKey(e: { model: string; serialNumber: string; customer: string }) {
   return e.serialNumber.trim()
     ? `${k(e.model)}|sn:${k(e.serialNumber)}`
     : `${k(e.model)}|cust:${k(e.customer)}`;
@@ -259,9 +260,11 @@ export function classifyServices(
     const parsed = schema.safeParse({
       equipmentId: eq.id,
       serviceDate: date,
-      // Same as the form (VBA FillIfEmpty): default type/technician from the analyser.
-      serviceType: cells.serviceType || eq.serviceType,
-      technician: cells.technician || eq.technician,
+      // Same as the form (VBA FillIfEmpty): default type from the analyser.
+      serviceType: cells.serviceType || eq.serviceType || DEFAULT_SERVICE_TYPE,
+      // Never guessed: the analyser's technician is the installer, and whoever
+      // imports old records isn't necessarily the one who did the service.
+      technician: cells.technician ?? "",
       notes: cells.notes ?? "",
     });
     if (!parsed.success) {

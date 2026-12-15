@@ -60,6 +60,14 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 ).enableRLS();
 
+// Failed-login counters (see src/lib/auth/rate-limit.ts). `key` is a hash of
+// the address and/or username, never the plain values.
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+}).enableRLS();
+
 // Sheet "Εξοπλισμός". `id` is the human "ID Αναλυτή" from the Excel file.
 // "BY DEFAULT" (not "ALWAYS") so we can also insert a chosen ID; see
 // src/db/sequences.ts for keeping the counter in sync afterwards.
@@ -71,7 +79,7 @@ export const equipment = pgTable("equipment", {
   serialNumber: text("serial_number").notNull().default(""),
   status: equipmentStatusEnum("status").notNull().default("active"),
   frequencyMonths: integer("frequency_months").notNull().default(12),
-  technician: text("technician").notNull().default(""), // default technician
+  technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
   serviceType: text("service_type").notNull().default(""), // default type
   notes: text("notes").notNull().default(""),
   createdAt: createdAt(),

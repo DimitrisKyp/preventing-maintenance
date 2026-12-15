@@ -2,12 +2,14 @@ import { LogOut, Microscope } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
-import { NavLinks, type NavItem } from "@/components/nav-links";
+import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
+import { PreferencesMenu } from "@/components/preferences";
 import { buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
+import type { SessionUser } from "@/lib/auth/session";
 import { toLocale, type Locale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 
 export default async function AppLayout({
   children,
@@ -24,9 +26,10 @@ export default async function AppLayout({
       >
         {lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content"}
       </a>
-      {/* One row: title | nav (centred, scrolls if narrow) | user + logout */}
+      {/* One row: title | nav (centred) | user | preferences | logout.
+          Below lg the nav moves to the bottom bar. */}
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4">
           <Link
             href={`/${lang}`}
             className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-semibold tracking-tight text-neutral-900"
@@ -40,12 +43,57 @@ export default async function AppLayout({
           <Suspense fallback={<div className="flex-1" />}>
             <UserNav lang={lang} />
           </Suspense>
+          <div className="ml-auto flex shrink-0 items-center sm:gap-2">
+            <PreferencesMenu lang={lang} t={d.prefs} />
+            <form action={logout}>
+              <input type="hidden" name="lang" value={lang} />
+              <button type="submit" className={buttonStyles.secondary}>
+                <LogOut aria-hidden />
+                <span className="hidden xl:inline">{d.nav.logout}</span>
+                <span className="sr-only xl:hidden">{d.nav.logout}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-7xl px-4 py-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-6 lg:pb-6">
         {children}
       </main>
+      {/* Outside the header: its backdrop-filter would trap a fixed child. */}
+      <Suspense fallback={null}>
+        <MobileNav lang={lang} />
+      </Suspense>
     </>
+  );
+}
+
+function navItems(user: SessionUser, { nav }: Dictionary): { main: NavItem[]; admin: NavItem[] } {
+  const admin: NavItem[] = [];
+  if (can(user, "read", "user")) admin.push({ href: "/users", label: nav.users });
+  if (can(user, "read", "audit")) admin.push({ href: "/audit", label: nav.audit });
+  return {
+    main: [
+      { href: "", label: nav.dashboard, short: nav.short.dashboard },
+      { href: "/upcoming", label: nav.upcoming, short: nav.short.upcoming },
+      { href: "/equipment", label: nav.equipment, short: nav.short.equipment },
+      { href: "/services", label: nav.services, short: nav.short.services },
+    ],
+    admin,
+  };
+}
+
+async function MobileNav({ lang }: { lang: Locale }) {
+  const user = await getCurrentUser(); // deduped with UserNav by React cache()
+  if (!user) return null;
+  const d = getDictionary(lang);
+  const { main, admin } = navItems(user, d);
+  return (
+    <BottomNav lang={lang} items={main} menuItems={admin} label={d.nav.mainNav} menuLabel={d.nav.more}>
+      <p className="px-3 py-2 text-sm text-neutral-600">
+        <span className="block font-medium text-neutral-900">{user.name}</span>
+        {d.roles[user.role]}
+      </p>
+    </BottomNav>
   );
 }
 
@@ -53,35 +101,20 @@ async function UserNav({ lang }: { lang: Locale }) {
   const user = await getCurrentUser();
   if (!user) return null;
   const d = getDictionary(lang);
+  const { main, admin } = navItems(user, d);
 
-  const items: NavItem[] = [
-    { href: "", label: d.nav.dashboard },
-    { href: "/upcoming", label: d.nav.upcoming },
-    { href: "/equipment", label: d.nav.equipment },
-    { href: "/services", label: d.nav.services },
-  ];
-  if (can(user, "read", "user")) items.push({ href: "/users", label: d.nav.users });
-  if (can(user, "read", "audit")) items.push({ href: "/audit", label: d.nav.audit });
-
-  // A fragment: nav and user block become direct flex children of the header row.
+  // A fragment: nav and user name become direct flex children of the header row.
   return (
     <>
-      <NavLinks lang={lang} items={items} label={d.nav.mainNav} />
-      <div className="flex shrink-0 items-center gap-3 whitespace-nowrap text-sm">
-        {/* Role only on very wide screens; always available as a tooltip. */}
-        <span className="hidden text-neutral-600 md:inline" title={d.roles[user.role]}>
-          {user.name}
-          <span className="hidden text-neutral-500 2xl:inline"> · {d.roles[user.role]}</span>
-        </span>
-        <form action={logout}>
-          <input type="hidden" name="lang" value={lang} />
-          <button type="submit" className={buttonStyles.secondary}>
-            <LogOut aria-hidden />
-            <span className="hidden xl:inline">{d.nav.logout}</span>
-            <span className="sr-only xl:hidden">{d.nav.logout}</span>
-          </button>
-        </form>
-      </div>
+      <NavLinks lang={lang} items={[...main, ...admin]} label={d.nav.mainNav} />
+      {/* Name from xl up (the nav needs the room below); role on very wide screens or as a tooltip. */}
+      <span
+        className="hidden shrink-0 whitespace-nowrap text-sm text-neutral-600 xl:inline"
+        title={d.roles[user.role]}
+      >
+        {user.name}
+        <span className="hidden text-neutral-500 2xl:inline"> · {d.roles[user.role]}</span>
+      </span>
     </>
   );
 }

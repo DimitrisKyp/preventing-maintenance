@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ImportDialog } from "@/components/import-dialog";
-import { ExportLinks } from "@/components/list-tools";
+import { ExportLink } from "@/components/list-tools";
 import {
   ButtonLink,
   EmptyRow,
@@ -53,7 +53,7 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
             {can(user, "create", "equipment") && (
               <ImportDialog kind="equipment" lang={lang} t={d.import} cancelLabel={d.common.cancel} />
             )}
-            <ExportLinks lang={lang} kind="equipment" t={d.common} query={filtersToQuery(filters)} />
+            <ExportLink lang={lang} kind="equipment" t={d.common} query={filtersToQuery(filters)} />
             {can(user, "create", "equipment") && (
               <ButtonLink variant="primary" href={`/${lang}/equipment/new`}>
                 <Plus aria-hidden />
@@ -75,30 +75,32 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
             <th className={th}>{d.equipment.status}</th>
             <th className={`${th} text-right`}>{d.equipment.frequencyMonths}</th>
             <th className={th}>{d.equipment.technician}</th>
+            <th className={th}>{d.equipment.serviceType}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((e) => (
             <tr key={e.id} className={rowLink}>
               <td className={`${td} tabular-nums text-neutral-500`}>{e.id}</td>
-              <td className={td}>
+              <td data-m="title" className={td}>
                 <Link href={`/${lang}/equipment/${e.id}`} className={stretchedLink}>
                   {e.model}
                 </Link>
               </td>
-              <td className={td}>{e.customer}</td>
+              <td data-m="sub" data-shrink className={td}>{e.customer}</td>
               <td className={td}>{e.city}</td>
-              <td className={`${td} tabular-nums`}>{e.serialNumber}</td>
-              <td className={td}>
+              <td data-m="sub" data-prefix={d.equipment.serialNumber} className={`${td} tabular-nums`}>{e.serialNumber}</td>
+              <td data-m="side" className={td}>
                 <span className={e.status === "active" ? "text-green-800" : "text-neutral-500"}>
                   {d.equipment.statuses[e.status]}
                 </span>
               </td>
               <td className={`${td} text-right tabular-nums`}>{e.frequencyMonths}</td>
               <td className={td}>{e.technician}</td>
+              <td className={td}>{e.serviceType}</td>
             </tr>
           ))}
-          {rows.length === 0 && <EmptyRow colSpan={8} text={d.common.noData} />}
+          {rows.length === 0 && <EmptyRow colSpan={9} text={d.common.noData} />}
         </tbody>
       </Table>
       <p className="mt-2 text-sm text-neutral-500">

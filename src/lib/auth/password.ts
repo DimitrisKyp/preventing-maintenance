@@ -33,5 +33,5 @@ export async function fakeVerify(password: string): Promise<void> {
 }
 
 // Length matters far more than complexity rules. 8 is the common floor;
-// pair shorter minimums with login rate limiting (see TODO.md).
+// login rate limiting (rate-limit.ts) makes online guessing impractical.
 export const PASSWORD_MIN_LENGTH = 8;

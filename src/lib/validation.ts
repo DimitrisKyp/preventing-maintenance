@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EQUIPMENT_STATUSES } from "@/db/schema";
 import { isValidISODate } from "@/lib/dates";
+import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 // Shared validation rules: the forms (Server Actions) and the spreadsheet
@@ -28,7 +29,7 @@ export function equipmentSchema(d: Dictionary) {
       .min(1, d.errors.invalidNumber)
       .max(120, d.errors.invalidNumber),
     technician: text,
-    serviceType: text,
+    serviceType: text.transform((v) => v || DEFAULT_SERVICE_TYPE),
     notes: z.string().trim().max(2000),
   });
 }

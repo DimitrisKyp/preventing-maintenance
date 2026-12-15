@@ -1,0 +1,8 @@
+# Caddy replaces any X-Forwarded-For sent by the browser with the real address,
+# which the login rate limit relies on. Keep it that way: do not add
+# `trusted_proxies` unless another proxy of yours sits in front.
+{$APP_DOMAIN} {
+	{$TLS_MODE}
+	encode zstd gzip
+	reverse_proxy app:3000
+}

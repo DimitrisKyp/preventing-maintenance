@@ -6,7 +6,7 @@ import { firstParam } from "@/components/list-tools";
 import { PageHeader, TableSkeleton } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
-import { getService } from "@/lib/data/services";
+import { getService, listServiceTypes } from "@/lib/data/services";
 import { todayISO } from "@/lib/dates";
 import { safeReturnTo } from "@/lib/forms";
 import { toLocale } from "@/i18n/config";
@@ -56,6 +56,7 @@ async function EditService({ params, searchParams }: PageProps<"/[lang]/services
         lang={lang}
         d={d}
         options={await getEquipmentOptions(service.equipmentId)}
+        serviceTypes={await listServiceTypes()}
         initial={service}
         today={todayISO()}
         returnTo={returnTo}

@@ -5,7 +5,7 @@ A web app that replaces the `Συντηρήσεις_αναλυτών.xlsm` workb
 | Excel | Web app |
 |---|---|
 | Sheet **Εξοπλισμός** | `equipment` table: Equipment pages |
-| Sheet **Ιστορικό Service** + auto-fill macro | `services` table: Service history pages. Type and technician default from the analyser |
+| Sheet **Ιστορικό Service** + auto-fill macro | `services` table: Service history pages. Type defaults from the analyser, technician from the logged-in user |
 | Sheet **Προσεχείς Εργασίες** + `RefreshUpcomingServices` + daily timer | **Computed on every request** in [`src/lib/maintenance.ts`](src/lib/maintenance.ts), so it is never stale and needs no cron job |
 | Summary counters (`COUNTIF`) | Dashboard |
 
@@ -59,8 +59,8 @@ npm run dev                         # http://localhost:3000
 ## Deploy (about €10–15/year, just the domain)
 
 Vercel Hobby is free for **personal, non-commercial** use, and Supabase has a free plan. If this becomes
-a company tool, move to paid plans or the company's own servers (any Node.js 20+ host plus any
-PostgreSQL). No code changes are needed, only environment variables.
+a company tool, move to paid plans or the company's own servers: see
+[docs/self-hosting.md](docs/self-hosting.md) for the Docker setup. No code changes are needed.
 
 1. **Create the database (Supabase):** at <https://supabase.com/dashboard> create a project. Pick region
    **Frankfurt (eu-central-1)**, the closest to Greece, and save the database password.
@@ -83,7 +83,7 @@ PostgreSQL). No code changes are needed, only environment variables.
    *Project → Settings → Domains*, add it, and create the DNS record Vercel shows you. HTTPS is automatic.
 
 **Schema changes later:** edit `src/db/schema.ts`, run `npm run db:generate`, commit the new file in
-`drizzle/`, and run `npm run db:migrate` against Supabase before or right after deploying.
+`drizzle/`, and run `npm run db:migrate` against Supabase **before** deploying code that needs it.
 
 **Free-plan note:** Supabase pauses free projects after a period of inactivity (check their current
 terms). Restore it from the dashboard, or keep it active by using the app regularly.
@@ -100,9 +100,10 @@ src/
   lib/data/                all DB reads; each starts with a permission check
   app/actions/             Server Actions (all writes): auth -> validate (zod) -> write -> audit
   app/[lang]/(app)/        the pages; per-user content streams inside <Suspense>
-  app/api/export/[kind]/   Excel/CSV downloads
+  app/api/export/[kind]/   Excel downloads
   app/actions/import.ts    in-app Excel/CSV import (preview -> confirm); pure logic in lib/import/
   i18n/                    Greek/English dictionaries (English is type-checked against Greek)
+deploy/                    Docker Compose + Caddy for self-hosting (guide: docs/self-hosting.md)
 scripts/                   import-excel.ts, create-admin.ts, seed-demo.ts, clear-data.ts
 ```
 
@@ -133,12 +134,14 @@ real protection.
   tables through its REST API, so RLS ensures nothing is readable that way. The app connects as the
   table owner, which RLS doesn't restrict. Never put the database URL in client code.
 - Open redirects are blocked: `returnTo` must stay inside the app.
-- CSV/XLSX export neutralises formula injection (cells starting with `= + - @`); the import undoes that prefix.
+- Excel export neutralises formula injection (cells starting with `= + - @`); the import undoes that prefix.
 - In-app import (admin + tech): the preview step never writes; the confirm step re-validates every
   selected row on the server (browser data is never trusted) and inserts in one transaction.
   Same columns as the export, Greek or English headers, `,`/`;` CSV in UTF-8 or Windows-1253, max 1 MB / 2,000 rows.
-- **Not yet implemented:** login rate limiting. Add it before exposing the app widely, for example
-  with Vercel's firewall rules or an `@upstash/ratelimit` check in the login action.
+- Login is rate limited ([`rate-limit.ts`](src/lib/auth/rate-limit.ts)). In 15 minutes: 5 failures per
+  username + address, 30 per address, 50 per username. The counters are in the database (hashed keys),
+  so they work across serverless instances. The address comes from `X-Forwarded-For`, so the reverse
+  proxy must overwrite that header (Vercel and the Docker setup do).
 
 ## Lessons from building this (worth reading)
 
