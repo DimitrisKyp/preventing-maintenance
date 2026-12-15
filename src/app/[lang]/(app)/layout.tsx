@@ -37,7 +37,8 @@ export default async function AppLayout({
             <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-700 text-white">
               <Microscope aria-hidden className="size-4" />
             </span>
-            {d.app.title}
+            {/* Phones show the user's name here instead; the link keeps its name. */}
+            <span className="sr-only sm:not-sr-only">{d.app.title}</span>
           </Link>
           {/* Reads the session cookie -> must stream behind Suspense. */}
           <Suspense fallback={<div className="flex-1" />}>
@@ -107,13 +108,12 @@ async function UserNav({ lang }: { lang: Locale }) {
   return (
     <>
       <NavLinks lang={lang} items={[...main, ...admin]} label={d.nav.mainNav} />
-      {/* Name from xl up (the nav needs the room below); role on very wide screens or as a tooltip. */}
+      {/* Hidden only from lg to xl, where the nav needs the room. Long names are cut; the tooltip has the full name and role. */}
       <span
-        className="hidden shrink-0 whitespace-nowrap text-sm text-neutral-600 xl:inline"
-        title={d.roles[user.role]}
+        className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800 sm:text-right sm:font-normal sm:text-neutral-600 lg:hidden xl:block xl:max-w-32 xl:flex-none"
+        title={`${user.name} · ${d.roles[user.role]}`}
       >
         {user.name}
-        <span className="hidden text-neutral-500 2xl:inline"> · {d.roles[user.role]}</span>
       </span>
     </>
   );
