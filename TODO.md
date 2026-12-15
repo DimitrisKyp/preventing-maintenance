@@ -9,14 +9,4 @@ Ideas and tasks for the app. Tick items off with `[x]`.
 
 ## Security
 - [ ] Rate-limit login attempts (brute-force protection)
-- [ ] Remove the real serial number left in the first commit's git history (needs a force-push)
 
-## Features
-- [ ] 
-
-## Bugs
-- [ ] 
-
-## Corrections
-- [ ] Should A duplicate entry be added witht the same serial?
-- [ ] Should the name of the service person be the logged user or the default?

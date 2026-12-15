@@ -153,7 +153,7 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
         <tbody>
           {history.map((s) => (
             <tr key={s.id} className={canEditService ? rowLink : undefined}>
-              <td className={`${td} whitespace-nowrap`}>
+              <td data-m="title" className={`${td} whitespace-nowrap`}>
                 {canEditService ? (
                   <Link href={editServiceHref(s.id)} className={stretchedLink}>
                     {formatDate(s.serviceDate)}
@@ -162,10 +162,10 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
                   formatDate(s.serviceDate)
                 )}
               </td>
-              <td className={td}>{s.serviceType}</td>
-              <td className={td}>{s.technician}</td>
-              <td className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
-              <td className={`${td} w-12 text-right`}>
+              <td data-m="sub" className={td}>{s.serviceType}</td>
+              <td data-m="sub" className={td}>{s.technician}</td>
+              <td data-m="block" className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
+              <td data-m="actions" className={`${td} w-12 text-right`}>
                 {/* Same target as the row link: a mouse shortcut only, hidden
                     from Tab and screen readers to avoid a duplicate stop. */}
                 {canEditService && (

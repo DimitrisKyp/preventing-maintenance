@@ -13,6 +13,7 @@ import { readXlsx } from "@/lib/import/excel";
 import {
   classifyEquipment,
   classifyServices,
+  equipmentKey,
   fmt,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ROWS,
@@ -28,8 +29,8 @@ import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 
 // Two-step import: previewImport() parses + classifies WITHOUT writing;
 // the user picks rows in the modal; commitImport() re-validates the picked
-// rows (data that went through the browser is never trusted) and inserts
-// them in one transaction.
+// rows (data that went through the browser is never trusted), drops any that
+// already exist, and inserts the rest in one transaction.
 
 export type ImportPreview =
   | {
@@ -82,7 +83,6 @@ const existingEquipment = () =>
       customer: equipment.customer,
       serialNumber: equipment.serialNumber,
       serviceType: equipment.serviceType,
-      technician: equipment.technician,
     })
     .from(equipment);
 
@@ -175,14 +175,25 @@ async function commitEquipment(items: unknown[], user: SessionUser, d: Dictionar
     const r = schema.safeParse(item);
     return r.success ? [r.data] : [];
   });
-  const skipped = items.length - valid.length;
-  if (valid.length === 0) return { ok: true, inserted: 0, skipped };
+  if (valid.length === 0) return { ok: true, inserted: 0, skipped: items.length };
 
   const inserted = await db.transaction(async (tx) => {
-    const taken = new Set((await tx.select({ id: equipment.id }).from(equipment)).map((r) => r.id));
+    const current = await tx
+      .select({
+        id: equipment.id,
+        model: equipment.model,
+        customer: equipment.customer,
+        serialNumber: equipment.serialNumber,
+      })
+      .from(equipment);
+    const taken = new Set(current.map((r) => r.id));
+    const keys = new Set(current.map(equipmentKey));
     const withId: (typeof equipment.$inferInsert)[] = [];
     const withoutId: (typeof equipment.$inferInsert)[] = [];
     for (const { id, ...data } of valid) {
+      const key = equipmentKey(data);
+      if (keys.has(key)) continue; // duplicates are never added
+      keys.add(key);
       if (id !== undefined && !taken.has(id)) {
         taken.add(id);
         withId.push({ ...data, id });
@@ -205,7 +216,7 @@ async function commitEquipment(items: unknown[], user: SessionUser, d: Dictionar
     }
     return rows.length;
   });
-  return { ok: true, inserted, skipped };
+  return { ok: true, inserted, skipped: items.length - inserted };
 }
 
 async function commitServices(items: unknown[], user: SessionUser, d: Dictionary): Promise<CommitResult> {
@@ -222,18 +233,29 @@ async function commitServices(items: unknown[], user: SessionUser, d: Dictionary
       : [],
   );
   const valid = parsed.filter((p) => found.has(p.equipmentId));
-  const skipped = items.length - valid.length;
-  if (valid.length === 0) return { ok: true, inserted: 0, skipped };
+  if (valid.length === 0) return { ok: true, inserted: 0, skipped: items.length };
 
   const inserted = await db.transaction(async (tx) => {
+    const current = await tx
+      .select({ equipmentId: services.equipmentId, serviceDate: services.serviceDate, serviceType: services.serviceType })
+      .from(services)
+      .where(inArray(services.equipmentId, ids));
+    const keys = new Set(current.map((s) => serviceKey(s.equipmentId, s.serviceDate, s.serviceType)));
+    const fresh = valid.filter((v) => {
+      const key = serviceKey(v.equipmentId, v.serviceDate, v.serviceType);
+      if (keys.has(key)) return false; // duplicates are never added
+      keys.add(key);
+      return true;
+    });
+    if (fresh.length === 0) return 0;
     const rows = await tx
       .insert(services)
-      .values(valid.map((v) => ({ ...v, createdBy: user.id })))
+      .values(fresh.map((v) => ({ ...v, createdBy: user.id })))
       .returning();
     await tx.insert(auditLog).values(
       rows.map((row) => auditRow(user, "service", row.id, omit(row, ["createdAt", "createdBy"]))),
     );
     return rows.length;
   });
-  return { ok: true, inserted, skipped };
+  return { ok: true, inserted, skipped: items.length - inserted };
 }

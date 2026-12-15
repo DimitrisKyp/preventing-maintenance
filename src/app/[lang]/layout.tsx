@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { isLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { InlineScript } from "@/components/inline-script";
-import { PreferencesDock } from "@/components/preferences";
 import { themeScript } from "@/lib/theme";
 import "../globals.css";
 
@@ -33,14 +32,11 @@ export default async function RootLayout({
     // <html> before React hydrates; that difference is intentional.
     // No data-theme in JSX: React would re-apply it whenever this layout
     // re-renders (e.g. /el -> /en) and wipe the user's theme.
-    <html lang={lang} className="h-full" suppressHydrationWarning>
+    <html lang={lang} className="h-full scroll-pt-16 max-lg:scroll-pb-20" suppressHydrationWarning>
       <head>
         <InlineScript html={themeScript} />
       </head>
-      <body className="min-h-full pb-20">
-        {children}
-        <PreferencesDock lang={lang} t={getDictionary(lang).prefs} />
-      </body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

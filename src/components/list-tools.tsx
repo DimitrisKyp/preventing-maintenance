@@ -14,7 +14,7 @@ export function SearchForm({
   hidden?: Record<string, string>;
 }) {
   return (
-    <form role="search" className="flex gap-2">
+    <form role="search" className="flex w-full gap-2 md:w-auto">
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -27,7 +27,7 @@ export function SearchForm({
         type="search"
         defaultValue={q}
         placeholder={t.searchPlaceholder}
-        className={`${inputClass} w-64`}
+        className={`${inputClass} min-w-0 flex-1 md:w-64`}
       />
       <button type="submit" className={buttonStyles.secondary}>
         <Search aria-hidden />
@@ -37,7 +37,7 @@ export function SearchForm({
   );
 }
 
-export function ExportLinks({
+export function ExportLink({
   lang,
   kind,
   t,
@@ -49,19 +49,15 @@ export function ExportLinks({
   /** Extra URL params (e.g. active filters) so the export matches the screen. */
   query?: string;
 }) {
-  const href = (format: string) =>
-    `/api/export/${kind}?format=${format}&lang=${lang}${query ? `&${query}` : ""}`;
   return (
-    <div role="group" aria-label={t.export} className="flex items-center gap-2">
-      <a href={href("xlsx")} download className={buttonStyles.secondary}>
-        <Download aria-hidden />
-        {t.exportXlsx}
-      </a>
-      <a href={href("csv")} download className={buttonStyles.secondary}>
-        <Download aria-hidden />
-        {t.exportCsv}
-      </a>
-    </div>
+    <a
+      href={`/api/export/${kind}?lang=${lang}${query ? `&${query}` : ""}`}
+      download
+      className={buttonStyles.secondary}
+    >
+      <Download aria-hidden />
+      {t.exportXlsx}
+    </a>
   );
 }
 

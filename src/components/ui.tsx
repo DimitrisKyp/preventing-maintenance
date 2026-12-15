@@ -19,8 +19,9 @@ export function PageHeader({
   );
 }
 
+// Below md, controls are at least 44px tall (comfortable touch targets).
 const buttonBase =
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 min-h-11 md:min-h-0 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 export const buttonStyles = {
   primary: `${buttonBase} bg-brand-700 text-white shadow-sm hover:bg-brand-800`,
   secondary: `${buttonBase} border border-neutral-200 bg-white text-neutral-800 shadow-sm hover:border-neutral-300 hover:bg-neutral-50`,
@@ -30,7 +31,7 @@ export const buttonStyles = {
 
 /** Square, icon-only button. Always pair with a text label (aria-label/sr-only). */
 const iconBase =
-  "relative inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors [&_svg]:size-4";
+  "relative inline-flex size-11 md:size-9 shrink-0 items-center justify-center rounded-lg transition-colors [&_svg]:size-4";
 export const iconButtonStyles = {
   secondary: `${iconBase} border border-neutral-200 bg-white text-neutral-700 shadow-sm hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900`,
   ghost: `${iconBase} text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900`,
@@ -99,11 +100,14 @@ export function Card({
   );
 }
 
-/** Tables scroll horizontally on phones instead of breaking the layout. */
+/**
+ * On phones each row becomes a compact two-line item: mark the <td>s to keep
+ * with `data-m` (see .stack-table in globals.css); the others are hidden.
+ */
 export function Table({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-      <table className="w-full text-left text-sm" aria-label={label}>
+    <div className="relative overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <table className="stack-table w-full text-left text-sm" aria-label={label}>
         {children}
       </table>
     </div>
@@ -218,8 +222,9 @@ export function Field({
   );
 }
 
+// 16px text on phones: iOS Safari zooms the page when a smaller input is focused.
 export const inputClass =
-  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm transition-colors hover:border-neutral-300 aria-[invalid=true]:border-red-500";
+  "w-full min-h-11 md:min-h-0 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base md:text-sm shadow-sm transition-colors hover:border-neutral-300 aria-[invalid=true]:border-red-500";
 
 /** Accessible props for an input inside <Field>. */
 export function fieldProps(name: string, error?: string, help?: string) {

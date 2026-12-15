@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { saveEquipment } from "@/app/actions/equipment";
-import { SubmitButton } from "@/components/client";
+import { SubmitButton, SuggestInput } from "@/components/client";
 import {
   ButtonLink,
   Field,
@@ -11,6 +11,7 @@ import {
   inputClass,
 } from "@/components/ui";
 import type { Equipment } from "@/db/schema";
+import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 
@@ -18,10 +19,12 @@ type Props = {
   lang: Locale;
   d: Pick<Dictionary, "equipment" | "common">;
   initial?: Equipment;
+  /** Values already in use, offered as suggestions; any other text is allowed. */
+  suggestions: Record<"models" | "customers" | "cities" | "technicians" | "serviceTypes", string[]>;
   cancelHref: string;
 };
 
-export function EquipmentForm({ lang, d, initial, cancelHref }: Props) {
+export function EquipmentForm({ lang, d, initial, suggestions, cancelHref }: Props) {
   const [state, action] = useActionState(saveEquipment, undefined);
   const t = d.equipment;
   // After a failed submit, show what the user typed; otherwise the DB values.
@@ -50,13 +53,13 @@ export function EquipmentForm({ lang, d, initial, cancelHref }: Props) {
         </Field>
       )}
       <Field label={t.model} name="model" error={err.model}>
-        <input {...fieldProps("model", err.model)} required defaultValue={v("model")} className={inputClass} />
+        <SuggestInput {...fieldProps("model", err.model)} required defaultValue={v("model")} suggestions={suggestions.models} />
       </Field>
       <Field label={t.customer} name="customer" error={err.customer}>
-        <input {...fieldProps("customer", err.customer)} required defaultValue={v("customer")} className={inputClass} />
+        <SuggestInput {...fieldProps("customer", err.customer)} required defaultValue={v("customer")} suggestions={suggestions.customers} />
       </Field>
       <Field label={t.city} name="city" error={err.city}>
-        <input {...fieldProps("city", err.city)} defaultValue={v("city")} className={inputClass} />
+        <SuggestInput {...fieldProps("city", err.city)} defaultValue={v("city")} suggestions={suggestions.cities} />
       </Field>
       <Field label={t.serialNumber} name="serialNumber" error={err.serialNumber}>
         <input {...fieldProps("serialNumber", err.serialNumber)} defaultValue={v("serialNumber")} className={inputClass} />
@@ -78,11 +81,15 @@ export function EquipmentForm({ lang, d, initial, cancelHref }: Props) {
           className={inputClass}
         />
       </Field>
-      <Field label={t.technician} name="technician" error={err.technician} help={t.defaultsHelp}>
-        <input {...fieldProps("technician", err.technician, t.defaultsHelp)} defaultValue={v("technician")} className={inputClass} />
+      <Field label={t.technician} name="technician" error={err.technician}>
+        <SuggestInput {...fieldProps("technician", err.technician)} defaultValue={v("technician")} suggestions={suggestions.technicians} />
       </Field>
-      <Field label={t.serviceType} name="serviceType" error={err.serviceType}>
-        <input {...fieldProps("serviceType", err.serviceType)} defaultValue={v("serviceType") ?? "Ετήσια Συντήρηση"} className={inputClass} />
+      <Field label={t.serviceType} name="serviceType" error={err.serviceType} help={t.defaultsHelp}>
+        <SuggestInput
+          {...fieldProps("serviceType", err.serviceType, t.defaultsHelp)}
+          defaultValue={v("serviceType") ?? DEFAULT_SERVICE_TYPE}
+          suggestions={suggestions.serviceTypes}
+        />
       </Field>
       <div className="sm:col-span-2">
         <Field label={t.notes} name="notes" error={err.notes}>

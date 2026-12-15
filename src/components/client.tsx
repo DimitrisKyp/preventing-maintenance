@@ -1,10 +1,10 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-import { useActionState, type ComponentProps } from "react";
+import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { useActionState, useId, useState, type ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
-import { buttonStyles, FormMessage, iconButtonStyles } from "./ui";
+import { buttonStyles, FormMessage, iconButtonStyles, inputClass } from "./ui";
 
 /** Disables itself while the parent form's Server Action is running. */
 export function SubmitButton({
@@ -21,6 +21,59 @@ export function SubmitButton({
     <button type="submit" disabled={pending} className={buttonStyles[variant]}>
       {pending ? pendingLabel : label}
     </button>
+  );
+}
+
+/** Text field that suggests existing values; any other text is allowed. */
+export function SuggestInput({
+  suggestions,
+  ...props
+}: Omit<ComponentProps<"input">, "list" | "className"> & { suggestions: string[] }) {
+  // useId, not a fixed id: Next keeps recently visited pages hidden in the
+  // DOM, and a repeated id would show another page's suggestions.
+  const listId = useId();
+  return (
+    <>
+      <input {...props} list={listId} autoComplete="off" className={inputClass} />
+      <datalist id={listId}>
+        {suggestions.map((value) => (
+          <option key={value} value={value} />
+        ))}
+      </datalist>
+    </>
+  );
+}
+
+/** Password field with a show/hide button. Always starts hidden. */
+export function PasswordInput({
+  showLabel,
+  hideLabel,
+  ...props
+}: Omit<ComponentProps<"input">, "type" | "className"> & { showLabel: string; hideLabel: string }) {
+  const [visible, setVisible] = useState(false);
+  const label = visible ? hideLabel : showLabel;
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <input
+        {...props}
+        type={visible ? "text" : "password"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        // Edge draws its own reveal icon; hide it so there is only one.
+        className={`${inputClass} pr-10 [&::-ms-reveal]:hidden`}
+      />
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={() => setVisible((shown) => !shown)}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-neutral-500 hover:text-neutral-900"
+      >
+        <Icon aria-hidden className="size-4" />
+      </button>
+    </div>
   );
 }
 

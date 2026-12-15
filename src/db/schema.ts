@@ -71,7 +71,7 @@ export const equipment = pgTable("equipment", {
   serialNumber: text("serial_number").notNull().default(""),
   status: equipmentStatusEnum("status").notNull().default("active"),
   frequencyMonths: integer("frequency_months").notNull().default(12),
-  technician: text("technician").notNull().default(""), // default technician
+  technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
   serviceType: text("service_type").notNull().default(""), // default type
   notes: text("notes").notNull().default(""),
   createdAt: createdAt(),

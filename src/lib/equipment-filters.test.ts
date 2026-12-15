@@ -67,6 +67,8 @@ describe("helpers", () => {
     expect(filterOptions(rows)).toEqual({
       models: ["BC-5150", "CL-900i"],
       customers: ["ΚΛΙΝΙΚΗ ΓΑΛΗΝΗ", "DEMOLAB"],
+      cities: ["ΑΘΗΝΑ"],
+      technicians: [],
     });
   });
 

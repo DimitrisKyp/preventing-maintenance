@@ -165,7 +165,7 @@ function PreviewStep({
   onOtherFile,
 }: FlowProps & { title: string; preview: ImportPreview; onOtherFile: () => void }) {
   const rows: ImportPreview["rows"] = preview.rows;
-  // Default selection: new rows only. Duplicates are opt-in, errors can't be picked.
+  // Only new rows can be picked: duplicates and errors are listed, not selectable.
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(rows.filter((r) => r.status === "new").map((r) => r.line)),
   );
@@ -173,7 +173,7 @@ function PreviewStep({
   const [pending, startTransition] = useTransition();
   const selectAllRef = useRef<HTMLInputElement>(null);
 
-  const selectable = rows.filter((r) => r.status !== "invalid");
+  const selectable = rows.filter((r) => r.status === "new");
   const count = (s: RowStatus) => rows.filter((r) => r.status === s).length;
   const allSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.line));
   const someSelected = selectable.some((r) => selected.has(r.line));
@@ -262,14 +262,16 @@ function PreviewStep({
           </thead>
           <tbody>
             {rows.map((r) => {
-              const disabled = r.status === "invalid";
+              const disabled = r.status !== "new";
               return (
                 <tr
                   key={r.line}
                   // Row click is a mouse convenience; the checkbox stays the real control.
                   onClick={disabled ? undefined : () => toggle(r.line)}
                   className={`border-b border-neutral-100 align-top ${
-                    disabled ? "bg-red-50/40 text-neutral-500" : "cursor-pointer hover:bg-neutral-50"
+                    disabled
+                      ? `text-neutral-500 ${r.status === "invalid" ? "bg-red-50/40" : "bg-amber-50/40"}`
+                      : "cursor-pointer hover:bg-neutral-50"
                   }`}
                 >
                   <td className="px-4 py-2.5">
@@ -361,7 +363,7 @@ function DialogHeader({
 
 function DialogFooter({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-6 py-4">
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-6 py-4">
       {children}
     </div>
   );

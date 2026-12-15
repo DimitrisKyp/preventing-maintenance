@@ -56,14 +56,13 @@ async function Audit({ params }: PageProps<"/[lang]/audit">) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td className={`${td} whitespace-nowrap`}>{fmt.format(r.createdAt)}</td>
-              <td className={td}>{r.userName}</td>
-              <td className={td}>{d.audit.actions[r.action]}</td>
-              <td className={td}>
-                {d.audit.entities[r.entity] ?? r.entity}
-                {r.entityId ? ` #${r.entityId}` : ""}
+              <td data-m="title" className={`${td} whitespace-nowrap`}>{fmt.format(r.createdAt)}</td>
+              <td data-m="sub" className={td}>{r.userName}</td>
+              <td data-m="sub" className={td}>{d.audit.actions[r.action]}</td>
+              <td data-m="sub" className={td}>
+                {`${d.audit.entities[r.entity] ?? r.entity}${r.entityId ? ` #${r.entityId}` : ""}`}
               </td>
-              <td className={`${td} max-w-md whitespace-pre-wrap text-xs text-neutral-600`}>
+              <td data-m="block" className={`${td} max-w-md whitespace-pre-wrap text-xs text-neutral-600`}>
                 {formatDetails(r.details)}
               </td>
             </tr>

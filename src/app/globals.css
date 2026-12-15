@@ -106,6 +106,109 @@ body {
   outline-offset: 2px;
 }
 
+/* Phones: each table row becomes a compact two-line item. A cell's data-m says
+   where it goes; cells without one are hidden (the row links to the full data):
+     title   first line            side     right end of the first line
+     sub     second line, joined   block    own line below (long text)
+             with "·"              actions  icon button on the right
+   Unlayered on purpose, so it wins over the cells' utility classes. */
+@media (width < 48rem) {
+  .stack-table,
+  .stack-table tbody {
+    display: block;
+  }
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+  .stack-table tr:has(> [data-m="actions"]) {
+    padding-right: 3.25rem;
+  }
+  .stack-table tr:last-child {
+    border-bottom: 0;
+  }
+  .stack-table td {
+    display: none;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+  }
+  .stack-table td[colspan] {
+    display: block;
+    width: 100%;
+    padding: 1.5rem 0;
+  }
+  .stack-table td[data-m]:not(:empty) {
+    display: block;
+  }
+  .stack-table td[data-m="title"] {
+    order: -3;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stack-table td[data-m="side"] {
+    order: -2;
+    font-size: 0.75rem;
+  }
+  /* Zero-height, full-width item: forces the line break after the title. */
+  .stack-table tr:has(> [data-m="title"])::before {
+    content: "";
+    order: -1;
+    width: 100%;
+  }
+  .stack-table td[data-m="sub"],
+  .stack-table td[data-m="block"] {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--color-neutral-600);
+  }
+  .stack-table td[data-m="sub"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Long names are cut off so the date or S/N still fits on the same line. */
+  .stack-table td[data-shrink] {
+    max-width: calc(100% - 5.25rem);
+  }
+  .stack-table td[data-prefix]::before {
+    content: attr(data-prefix) " ";
+  }
+  .stack-table td[data-m="sub"]:not(:empty) ~ td[data-m="sub"]::before {
+    content: "· ";
+  }
+  .stack-table td[data-m="sub"]:not(:empty) ~ td[data-prefix]::before {
+    content: "· " attr(data-prefix) " ";
+  }
+  .stack-table td[data-m="block"] {
+    width: 100%;
+    max-height: 3.75rem; /* 3 lines, then it scrolls */
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+  .stack-table td[data-m="actions"] {
+    position: absolute;
+    top: 50%;
+    right: 0.25rem;
+    width: auto;
+    transform: translateY(-50%);
+  }
+}
+
 /* Scrollable without a visible scrollbar (header nav on narrow screens). */
 @utility no-scrollbar {
   scrollbar-width: none;

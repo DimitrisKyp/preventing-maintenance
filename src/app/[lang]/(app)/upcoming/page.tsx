@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
+import { ExportLink, firstParam, SearchForm } from "@/components/list-tools";
 import {
   EmptyRow,
   PageHeader,
@@ -53,7 +53,7 @@ async function Upcoming({ params, searchParams }: PageProps<"/[lang]/upcoming">)
     <>
       <PageHeader
         title={d.nav.upcoming}
-        actions={<ExportLinks lang={lang} kind="upcoming" t={d.common} />}
+        actions={<ExportLink lang={lang} kind="upcoming" t={d.common} />}
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={d.upcoming.filterLabel} className="flex flex-wrap gap-1 text-sm">
@@ -94,18 +94,18 @@ async function Upcoming({ params, searchParams }: PageProps<"/[lang]/upcoming">)
           {rows.map((r) => (
             <tr key={r.equipment.id} className={rowLink}>
               <td className={`${td} tabular-nums text-neutral-500`}>{r.equipment.id}</td>
-              <td className={td}>
+              <td data-m="title" className={td}>
                 <Link href={`/${lang}/equipment/${r.equipment.id}`} className={stretchedLink}>
                   {r.equipment.model}
                 </Link>
               </td>
-              <td className={td}>{r.equipment.customer}</td>
+              <td data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
               <td className={td}>{r.equipment.city}</td>
               <td className={`${td} tabular-nums`}>{r.equipment.serialNumber}</td>
               <td className={`${td} whitespace-nowrap`}>{formatDate(r.lastService)}</td>
-              <td className={`${td} whitespace-nowrap`}>{formatDate(r.nextService)}</td>
+              <td data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(r.nextService)}</td>
               <td className={`${td} text-right tabular-nums`}>{r.daysLeft ?? "—"}</td>
-              <td className={td}>
+              <td data-m="side" className={td}>
                 <StatusBadge status={r.status} label={d.upcoming.statuses[r.status]} />
               </td>
             </tr>

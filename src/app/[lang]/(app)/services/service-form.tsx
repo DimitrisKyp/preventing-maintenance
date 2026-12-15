@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { saveService } from "@/app/actions/services";
-import { SubmitButton } from "@/components/client";
+import { SubmitButton, SuggestInput } from "@/components/client";
 import {
   ButtonLink,
   Field,
@@ -18,13 +18,14 @@ export type EquipmentOption = {
   id: number;
   label: string;
   serviceType: string;
-  technician: string;
 };
 
 type Props = {
   lang: Locale;
   d: Pick<Dictionary, "service" | "common">;
   options: EquipmentOption[];
+  /** Service types already in use; any other text is allowed. */
+  serviceTypes: string[];
   initial?: {
     id: number;
     equipmentId: number;
@@ -34,6 +35,8 @@ type Props = {
     notes: string;
   };
   defaultEquipmentId?: number;
+  /** Logged-in user's name: the editable default on new records. */
+  defaultTechnician?: string;
   today: string;
   returnTo: string;
 };
@@ -42,16 +45,18 @@ export function ServiceForm({
   lang,
   d,
   options,
+  serviceTypes,
   initial,
   defaultEquipmentId,
+  defaultTechnician,
   today,
   returnTo,
 }: Props) {
   const [state, action] = useActionState(saveService, undefined);
   const typeRef = useRef<HTMLInputElement>(null);
-  const techRef = useRef<HTMLInputElement>(null);
   const t = d.service;
   const err = state?.errors ?? {};
+  const technicianHelp = initial ? undefined : t.technicianHelp;
   const v = (k: keyof NonNullable<Props["initial"]>, fallback = "") =>
     state?.values?.[k] ?? (initial ? String(initial[k]) : fallback);
 
@@ -59,13 +64,12 @@ export function ServiceForm({
     ? options.find((o) => o.id === defaultEquipmentId)
     : undefined;
 
-  // Like the Excel macro: when an analyser is picked, fill empty fields
-  // with its defaults (the server applies the same rule as a fallback).
+  // Like the Excel macro: when an analyser is picked, fill an empty type
+  // with its default (the server applies the same rule as a fallback).
   function onEquipmentChange(id: string) {
     const opt = options.find((o) => String(o.id) === id);
     if (!opt) return;
     if (typeRef.current && !typeRef.current.value) typeRef.current.value = opt.serviceType;
-    if (techRef.current && !techRef.current.value) techRef.current.value = opt.technician;
   }
 
   return (
@@ -108,18 +112,17 @@ export function ServiceForm({
         />
       </Field>
       <Field label={t.type} name="serviceType" error={err.serviceType} help={t.prefillHelp}>
-        <input
+        <SuggestInput
           ref={typeRef}
           {...fieldProps("serviceType", err.serviceType, t.prefillHelp)}
           defaultValue={v("serviceType", preselected?.serviceType)}
-          className={inputClass}
+          suggestions={serviceTypes}
         />
       </Field>
-      <Field label={t.technician} name="technician" error={err.technician}>
+      <Field label={t.technician} name="technician" error={err.technician} help={technicianHelp}>
         <input
-          ref={techRef}
-          {...fieldProps("technician", err.technician)}
-          defaultValue={v("technician", preselected?.technician)}
+          {...fieldProps("technician", err.technician, technicianHelp)}
+          defaultValue={v("technician", defaultTechnician)}
           className={inputClass}
         />
       </Field>

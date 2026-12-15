@@ -56,13 +56,13 @@ async function Users({ params }: PageProps<"/[lang]/users">) {
         <tbody>
           {rows.map((u) => (
             <tr key={u.id} className={rowLink}>
-              <td className={td}>
+              <td data-m="title" className={td}>
                 <Link href={`/${lang}/users/${u.id}`} className={stretchedLink}>
                   {u.username}
                 </Link>
               </td>
-              <td className={td}>{u.name}</td>
-              <td className={td}>{d.roles[u.role]}</td>
+              <td data-m="sub" className={td}>{u.name}</td>
+              <td data-m="sub" className={td}>{d.roles[u.role]}</td>
               <td className={td}>{u.active ? d.users.yes : d.users.no}</td>
             </tr>
           ))}

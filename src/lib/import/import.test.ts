@@ -55,6 +55,13 @@ describe("readTable", () => {
     expect(records).toEqual([{ line: 3, cells: { id: "7", model: "MINICAP", customer: "ΚΛΙΝΙΚΗ" } }]);
   });
 
+  it("still reads the installer column under its old name", () => {
+    for (const header of ["Τεχνικός", "Technician", "Τεχνικός εγκατάστασης", "Installation technician"]) {
+      const { records } = readTable("equipment", [["Model", "Customer", header], ["MINICAP", "Χ", "Γ. Αλεξίου"]]);
+      expect(records[0].cells.technician).toBe("Γ. Αλεξίου");
+    }
+  });
+
   it("reports missing required columns (services need a date and an ID or S/N)", () => {
     expect(readTable("services", [["Μοντέλο", "Πελάτης"]]).missing).toEqual([
       ["serviceDate"],
@@ -64,8 +71,8 @@ describe("readTable", () => {
 });
 
 const existing: ExistingEquipment[] = [
-  { id: 1, model: "MINICAP", customer: "ΚΛΙΝΙΚΗ Α", serialNumber: "100", serviceType: "Ετήσια", technician: "Γ. Αλεξίου" },
-  { id: 2, model: "CAPILLARYS 2", customer: "ΚΛΙΝΙΚΗ Β", serialNumber: "200", serviceType: "", technician: "" },
+  { id: 1, model: "MINICAP", customer: "ΚΛΙΝΙΚΗ Α", serialNumber: "100", serviceType: "Ετήσια" },
+  { id: 2, model: "CAPILLARYS 2", customer: "ΚΛΙΝΙΚΗ Β", serialNumber: "200", serviceType: "" },
 ];
 
 describe("classifyEquipment", () => {
@@ -85,7 +92,7 @@ describe("classifyEquipment", () => {
     );
     expect(rows.map((r) => r.status)).toEqual(["duplicate", "new", "duplicate", "invalid", "invalid"]);
     expect(rows[0].messages).toContain("Υπάρχει ήδη (#1)");
-    expect(rows[1].data).toMatchObject({ id: "1", status: "inactive", frequencyMonths: 12 });
+    expect(rows[1].data).toMatchObject({ id: "1", status: "inactive", frequencyMonths: 12, serviceType: "Ετήσια Συντήρηση" });
     expect(rows[1].messages).toContain("Το ID 1 υπάρχει ήδη· θα δοθεί νέο ID");
     expect(rows[2].messages).toContain("Διπλότυπο στο αρχείο (γραμμή 3)");
     expect(rows[3].messages[0]).toMatch(/^Μοντέλο: /);
@@ -97,7 +104,7 @@ describe("classifyServices", () => {
   const rec = (line: number, cells: Record<string, string>) => ({ line, cells });
   const existingKeys = new Set([serviceKey(1, "2025-06-29", "Ετήσια")]);
 
-  it("resolves the analyser by ID, falls back to S/N, and fills defaults", () => {
+  it("resolves the analyser by ID, falls back to S/N, and defaults only the type", () => {
     const rows = classifyServices(
       [
         rec(2, { equipmentId: "1", serialNumber: "100", serviceDate: "29/06/2025" }), // exists
@@ -112,8 +119,9 @@ describe("classifyServices", () => {
       el,
     );
     expect(rows.map((r) => r.status)).toEqual(["duplicate", "new", "new", "duplicate", "invalid", "invalid"]);
-    expect(rows[0].data).toMatchObject({ serviceType: "Ετήσια", technician: "Γ. Αλεξίου" }); // FillIfEmpty
+    expect(rows[0].data).toMatchObject({ serviceType: "Ετήσια", technician: "" }); // type from the analyser, technician never guessed
     expect(rows[2].data?.equipmentId).toBe(2);
+    expect(rows[2].data?.serviceType).toBe("Ετήσια Συντήρηση"); // analyser #2 has no type
     expect(rows[2].messages).toContain("Αντιστοιχίστηκε μέσω S/N στον αναλυτή #2");
     expect(rows[4].messages).toContain("Δεν βρέθηκε αναλυτής με αυτό το ID ή S/N");
   });

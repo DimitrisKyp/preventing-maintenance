@@ -46,13 +46,15 @@ export function filterEquipment(rows: Equipment[], f: EquipmentFilters): Equipme
   );
 }
 
-/** Dropdown options come from the data itself, sorted Greek-aware. */
+/** Dropdown options and form suggestions come from the data itself, sorted Greek-aware. */
 export function filterOptions(rows: Equipment[]) {
   const sorted = (values: string[]) =>
     [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "el"));
   return {
     models: sorted(rows.map((e) => e.model)),
     customers: sorted(rows.map((e) => e.customer)),
+    cities: sorted(rows.map((e) => e.city)),
+    technicians: sorted(rows.map((e) => e.technician)),
   };
 }
 

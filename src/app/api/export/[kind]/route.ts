@@ -73,15 +73,6 @@ function safeCell(v: string | number): string | number {
   return v;
 }
 
-function toCsv(sheet: Sheet): string {
-  const esc = (v: string | number) => {
-    const s = String(safeCell(v));
-    return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = [sheet.headers, ...sheet.rows].map((r) => r.map(esc).join(","));
-  return "﻿" + lines.join("\r\n"); // BOM so Excel reads Greek correctly
-}
-
 async function toXlsx(sheet: Sheet): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(sheet.name.slice(0, 31)); // Excel's name limit
@@ -107,19 +98,15 @@ export async function GET(
   const { kind } = await ctx.params;
   const url = new URL(request.url);
   const d = getDictionary(toLocale(url.searchParams.get("lang")));
-  const format = url.searchParams.get("format") === "csv" ? "csv" : "xlsx";
 
   const sheet = await buildSheet(kind, d, url.searchParams);
   if (!sheet) return new Response("Not found", { status: 404 });
 
-  const filename = `${kind}-${todayISO()}.${format}`;
-  const body = format === "csv" ? toCsv(sheet) : await toXlsx(sheet);
-  return new Response(body, {
+  const filename = `${kind}-${todayISO()}.xlsx`;
+  return new Response(await toXlsx(sheet), {
     headers: {
       "Content-Type":
-        format === "csv"
-          ? "text/csv; charset=utf-8"
-          : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Cache-Control": "private, no-store",
     },

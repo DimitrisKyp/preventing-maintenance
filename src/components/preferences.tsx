@@ -1,12 +1,14 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useSyncExternalStore } from "react";
 import { locales, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
+import { iconButtonStyles } from "./ui";
+import { usePopover } from "./use-popover";
 
 // The DOM attribute is the single source of truth; React subscribes to it.
 function subscribe(onChange: () => void) {
@@ -40,9 +42,13 @@ function preferredTheme(): Theme {
 
 const group = "flex rounded-full bg-neutral-100 p-0.5";
 const segment =
-  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors text-neutral-600 hover:text-neutral-900 aria-pressed:bg-white aria-pressed:text-neutral-900 aria-pressed:shadow-sm aria-[current=page]:bg-white aria-[current=page]:text-neutral-900 aria-[current=page]:shadow-sm";
+  "inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors text-neutral-600 hover:text-neutral-900 aria-pressed:bg-white aria-pressed:text-neutral-900 aria-pressed:shadow-sm aria-[current=page]:bg-white aria-[current=page]:text-neutral-900 aria-[current=page]:shadow-sm";
 
-export function PreferencesDock({ lang, t }: { lang: Locale; t: Dictionary["prefs"] }) {
+const heading = "mb-1.5 text-xs font-medium text-neutral-600";
+
+/** Gear button that opens the theme + language choices. */
+export function PreferencesMenu({ lang, t }: { lang: Locale; t: Dictionary["prefs"] }) {
+  const { id: menuId, ref: menuRef } = usePopover();
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
 
   // The <head> script only runs on a full page load. Switching /el <-> /en
@@ -56,30 +62,52 @@ export function PreferencesDock({ lang, t }: { lang: Locale; t: Dictionary["pref
   }, []);
 
   return (
-    <aside
-      aria-label={t.label}
-      className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-neutral-200 bg-white/90 p-1.5 shadow-lg backdrop-blur"
-    >
-      <div role="group" aria-label={t.theme} className={group}>
-        {(["light", "dark"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={theme === null ? undefined : theme === value}
-            onClick={() => setTheme(value)}
-            className={segment}
-          >
-            {value === "light" ? <Sun aria-hidden className="size-3.5" /> : <Moon aria-hidden className="size-3.5" />}
-            {t[value]}
-          </button>
-        ))}
+    <>
+      <button
+        type="button"
+        popoverTarget={menuId}
+        aria-label={t.label}
+        title={t.label}
+        className={iconButtonStyles.ghost}
+      >
+        <Settings aria-hidden />
+      </button>
+      {/* Right edge lines up with the max-w-7xl (80rem) header on wide screens. */}
+      <div
+        id={menuId}
+        ref={menuRef}
+        popover="auto"
+        role="group"
+        aria-label={t.label}
+        className="fixed inset-auto right-[max(1rem,calc((100vw-80rem)/2+1rem))] top-[3.75rem] m-0 w-64 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 shadow-xl"
+      >
+        <p aria-hidden className={heading}>
+          {t.theme}
+        </p>
+        <div role="group" aria-label={t.theme} className={group}>
+          {(["light", "dark"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={theme === null ? undefined : theme === value}
+              onClick={() => setTheme(value)}
+              className={segment}
+            >
+              {value === "light" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+              {t[value]}
+            </button>
+          ))}
+        </div>
+        <p aria-hidden className={`${heading} mt-4`}>
+          {t.language}
+        </p>
+        <div role="group" aria-label={t.language} className={group}>
+          <Suspense fallback={<LanguageLinks lang={lang} href={(l) => `/${l}`} />}>
+            <CurrentPageLanguageLinks lang={lang} />
+          </Suspense>
+        </div>
       </div>
-      <div role="group" aria-label={t.language} className={group}>
-        <Suspense fallback={<LanguageLinks lang={lang} href={(l) => `/${l}`} />}>
-          <CurrentPageLanguageLinks lang={lang} />
-        </Suspense>
-      </div>
-    </aside>
+    </>
   );
 }
 

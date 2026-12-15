@@ -3,6 +3,7 @@ import { desc, eq, max } from "drizzle-orm";
 import { db } from "@/db";
 import { equipment, services, users } from "@/db/schema";
 import { requirePermission } from "@/lib/auth/dal";
+import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
 import { matchesQuery } from "@/lib/text";
 import type { ISODate } from "@/lib/dates";
 
@@ -59,6 +60,18 @@ export async function getService(id: number): Promise<ServiceRow | undefined> {
   await requirePermission("read", "service");
   const [row] = await serviceQuery().where(eq(services.id, id));
   return row;
+}
+
+/** Every service type in use (analysers + history), for form suggestions. */
+export async function listServiceTypes(): Promise<string[]> {
+  await requirePermission("read", "service");
+  const rows = await db
+    .select({ type: services.serviceType })
+    .from(services)
+    .union(db.select({ type: equipment.serviceType }).from(equipment));
+  return [...new Set([DEFAULT_SERVICE_TYPE, ...rows.map((r) => r.type)])]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "el"));
 }
 
 /** Latest service date per analyser: SELECT equipment_id, MAX(service_date) */

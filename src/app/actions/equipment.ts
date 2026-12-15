@@ -10,8 +10,24 @@ import { audit, diff } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
 import { actionContext,
   firstErrors, formValues, type FormState } from "@/lib/forms";
+import { equipmentKey, fmt } from "@/lib/import/rows";
 import { equipmentSchema } from "@/lib/validation";
 import { getDictionary } from "@/i18n/dictionaries";
+
+/** ID of another analyser with the same model + S/N (none when S/N is empty). */
+async function findSameSerial(data: { model: string; serialNumber: string; customer: string }) {
+  if (!data.serialNumber) return undefined;
+  const key = equipmentKey(data);
+  const rows = await db
+    .select({
+      id: equipment.id,
+      model: equipment.model,
+      serialNumber: equipment.serialNumber,
+      customer: equipment.customer,
+    })
+    .from(equipment);
+  return rows.find((r) => equipmentKey(r) === key)?.id;
+}
 
 export async function saveEquipment(
   _prev: FormState,
@@ -37,10 +53,17 @@ export async function saveEquipment(
   if (existingId) {
     const [before] = await db.select().from(equipment).where(eq(equipment.id, existingId));
     if (!before) return { message: d.errors.notFound, values };
+    // Only when model or S/N changes, so older duplicates stay editable.
+    if (equipmentKey(before) !== equipmentKey(data)) {
+      const same = await findSameSerial(data);
+      if (same) return { errors: { serialNumber: fmt(d.errors.serialTaken, { id: same }) }, values };
+    }
     await db.update(equipment).set(data).where(eq(equipment.id, existingId));
     await audit(user, "update", "equipment", existingId, diff(before, data));
     id = existingId;
   } else {
+    const same = await findSameSerial(data);
+    if (same) return { errors: { serialNumber: fmt(d.errors.serialTaken, { id: same }) }, values };
     if (requestedId) {
       const [taken] = await db
         .select({ id: equipment.id })

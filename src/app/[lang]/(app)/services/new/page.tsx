@@ -4,6 +4,7 @@ import { firstParam } from "@/components/list-tools";
 import { PageHeader, TableSkeleton } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
+import { listServiceTypes } from "@/lib/data/services";
 import { todayISO } from "@/lib/dates";
 import { safeReturnTo } from "@/lib/forms";
 import { toLocale } from "@/i18n/config";
@@ -35,7 +36,9 @@ async function NewService({ params, searchParams }: PageProps<"/[lang]/services/
         lang={lang}
         d={d}
         options={await getEquipmentOptions(equipmentId)}
+        serviceTypes={await listServiceTypes()}
         defaultEquipmentId={equipmentId}
+        defaultTechnician={user.name}
         today={todayISO()}
         returnTo={returnTo}
       />

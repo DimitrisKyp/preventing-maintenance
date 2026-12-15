@@ -2,7 +2,7 @@ import { Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ImportDialog } from "@/components/import-dialog";
-import { ExportLinks, firstParam, SearchForm } from "@/components/list-tools";
+import { ExportLink, firstParam, SearchForm } from "@/components/list-tools";
 import {
   ButtonLink,
   EmptyRow,
@@ -47,7 +47,7 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
             {can(user, "create", "service") && (
               <ImportDialog kind="services" lang={lang} t={d.import} cancelLabel={d.common.cancel} />
             )}
-            <ExportLinks lang={lang} kind="services" t={d.common} />
+            <ExportLink lang={lang} kind="services" t={d.common} />
             {can(user, "create", "service") && (
               <ButtonLink variant="primary" href={`/${lang}/services/new`}>
                 <Plus aria-hidden />
@@ -82,19 +82,19 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
           {rows.map((s) => (
             <tr key={s.id} className={rowLink}>
               <td className={`${td} tabular-nums text-neutral-500`}>{s.equipmentId}</td>
-              <td className={td}>
+              <td data-m="title" className={td}>
                 <Link href={`/${lang}/equipment/${s.equipmentId}`} className={stretchedLink}>
                   {s.model}
                 </Link>
               </td>
               <td className={`${td} tabular-nums`}>{s.serialNumber}</td>
-              <td className={td}>{s.customer}</td>
-              <td className={`${td} whitespace-nowrap`}>{formatDate(s.serviceDate)}</td>
+              <td data-m="sub" data-shrink className={td}>{s.customer}</td>
+              <td data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(s.serviceDate)}</td>
               <td className={td}>{s.serviceType}</td>
               <td className={td}>{s.technician}</td>
               <td className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
               {canEdit && (
-                <td className={`${td} w-12 text-right`}>
+                <td data-m="actions" className={`${td} w-12 text-right`}>
                   <IconLink href={`/${lang}/services/${s.id}/edit`} label={d.common.edit}>
                     <Pencil aria-hidden />
                   </IconLink>
