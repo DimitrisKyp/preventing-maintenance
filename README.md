@@ -88,6 +88,17 @@ a company tool, move to paid plans or the company's own servers: see
 **Free-plan note:** Supabase pauses free projects after a period of inactivity (check their current
 terms). Restore it from the dashboard, or keep it active by using the app regularly.
 
+## Install it on a phone
+
+The site can be added to the Home Screen and then opens full screen, like an app. It still needs an
+internet connection.
+
+- **iPhone/iPad:** open the site in Safari, then *Share → Add to Home Screen*.
+- **Android:** open it in Chrome, then *⋮ → Add to Home screen → Install*.
+
+The icon belongs to the site's address, so install it after connecting the final domain. The name, icons
+and start page are in [`manifest.webmanifest/route.ts`](src/app/%5Blang%5D/manifest.webmanifest/route.ts).
+
 ## Where things live
 
 ```

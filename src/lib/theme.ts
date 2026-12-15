@@ -4,6 +4,8 @@
 
 export type Theme = "light" | "dark";
 export const THEME_STORAGE_KEY = "theme";
+/** Header colours (--color-white in globals.css) for the phone's status bar. */
+export const THEME_COLORS = { light: "#ffffff", dark: "#26261e" } as const;
 
 /**
  * Runs in <head> before first paint (see the root layout): applies the saved

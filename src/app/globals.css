@@ -35,6 +35,12 @@
 
 :root {
   color-scheme: light;
+
+  /* Space taken by the notch, rounded corners and home bar (0 elsewhere). */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
 }
 
 /*
@@ -207,6 +213,12 @@ body {
     width: auto;
     transform: translateY(-50%);
   }
+}
+
+/* px-4 that grows when a notch is in the way (phone held sideways). */
+@utility px-safe {
+  padding-left: max(1rem, var(--safe-l));
+  padding-right: max(1rem, var(--safe-r));
 }
 
 /* Scrollable without a visible scrollbar (header nav on narrow screens). */
