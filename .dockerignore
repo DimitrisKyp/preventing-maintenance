@@ -1,0 +1,14 @@
+# Secrets and local data must never end up in an image.
+.env*
+**/.env*
+.pglite*
+*.xlsm
+*.xlsx
+*.sql.gz
+*.dump
+
+.git
+.next
+node_modules
+deploy
+docs

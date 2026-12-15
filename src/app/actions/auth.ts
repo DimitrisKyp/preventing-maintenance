@@ -1,11 +1,13 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { fakeVerify, verifyPassword } from "@/lib/auth/password";
+import { clearLoginAttempts, clientIp, takeLoginAttempt } from "@/lib/auth/rate-limit";
 import { createSession, deleteCurrentSession } from "@/lib/auth/session";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
@@ -20,6 +22,14 @@ export async function login(
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
+  // Before the password check: a blocked client learns nothing, even if it
+  // finally sends the right password, and costs us no Argon2 work.
+  const ip = clientIp(await headers());
+  const wait = await takeLoginAttempt(username, ip);
+  if (wait !== null) {
+    return { message: d.auth.tooManyAttempts.replace("{n}", String(wait)), values: { username } };
+  }
+
   const [user] = username
     ? await db.select().from(users).where(eq(users.username, username))
     : [];
@@ -33,6 +43,7 @@ export async function login(
     return { message: d.auth.invalid, values: { username } };
   }
 
+  await clearLoginAttempts(username, ip);
   await createSession(user.id);
   await audit(user, "login", "user", user.id);
   redirect(`/${lang}`);

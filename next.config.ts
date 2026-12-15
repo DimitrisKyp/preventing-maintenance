@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // PGlite ships WebAssembly + data files: let Node load it, do not bundle it.
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Docker only (see Dockerfile): a self-contained server folder.
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
