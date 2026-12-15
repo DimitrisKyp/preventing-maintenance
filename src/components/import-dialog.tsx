@@ -49,7 +49,7 @@ export function ImportDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         onClose={() => setSession((s) => s + 1)}
-        className="m-auto max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        className="m-auto max-h-[calc(100dvh-2rem-2*max(var(--safe-t),var(--safe-b)))] max-w-[calc(100vw-2rem-2*max(var(--safe-l),var(--safe-r)))] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
       >
         <ImportFlow
           key={session}
@@ -221,7 +221,7 @@ function PreviewStep({
   }
 
   return (
-    <div className="flex max-h-[calc(100dvh-2rem)] w-[72rem] max-w-full flex-col">
+    <div className="flex max-h-[calc(100dvh-2rem-2*max(var(--safe-t),var(--safe-b)))] w-[72rem] max-w-full flex-col">
       <DialogHeader title={title} titleId={titleId} onClose={onClose} closeLabel={t.close} subtitle={preview.fileName} />
 
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-100 px-6 py-3">

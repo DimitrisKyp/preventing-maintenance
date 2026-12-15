@@ -16,8 +16,8 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/login">) 
   const lang = toLocale((await params).lang);
   const d = getDictionary(lang);
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-16">
-      <div className="absolute inset-x-0 top-0 mx-auto flex h-14 max-w-7xl items-center justify-end px-4">
+    <main className="flex min-h-dvh items-center justify-center px-safe py-16">
+      <div className="absolute inset-x-0 top-[var(--safe-t)] mx-auto flex h-14 max-w-7xl items-center justify-end px-safe">
         <PreferencesMenu lang={lang} t={d.prefs} />
       </div>
       <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-7 shadow-sm">

@@ -28,8 +28,8 @@ export default async function AppLayout({
       </a>
       {/* One row: title | nav (centred) | user | preferences | logout.
           Below lg the nav moves to the bottom bar. */}
-      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4">
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 pt-[var(--safe-t)] backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-safe sm:gap-4">
           <Link
             href={`/${lang}`}
             className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-semibold tracking-tight text-neutral-900"
@@ -56,7 +56,7 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-6 lg:pb-6">
+      <main id="main" className="mx-auto max-w-7xl px-safe pb-[calc(6rem+var(--safe-b))] pt-6 lg:pb-[calc(1.5rem+var(--safe-b))]">
         {children}
       </main>
       {/* Outside the header: its backdrop-filter would trap a fixed child. */}

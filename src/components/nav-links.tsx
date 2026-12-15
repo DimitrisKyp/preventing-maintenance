@@ -99,7 +99,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white pb-[var(--safe-b)] pl-[var(--safe-l)] pr-[var(--safe-r)] lg:hidden"
     >
       <ul className="mx-auto grid max-w-xl auto-cols-fr grid-flow-col">
         {items.map((item) => {
@@ -132,7 +132,7 @@ export function BottomNav({
               id={menuId}
               ref={menuRef}
               popover="auto"
-              className="fixed inset-auto bottom-[4.5rem] right-2 m-0 w-64 rounded-xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-xl"
+              className="fixed inset-auto bottom-[calc(4.5rem+var(--safe-b))] right-[max(0.5rem,var(--safe-r))] m-0 w-64 rounded-xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-xl"
             >
               <ul className="mb-2 border-b border-neutral-200 pb-2">
                 {menuItems.map((item) => {

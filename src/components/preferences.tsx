@@ -79,7 +79,7 @@ export function PreferencesMenu({ lang, t }: { lang: Locale; t: Dictionary["pref
         popover="auto"
         role="group"
         aria-label={t.label}
-        className="fixed inset-auto right-[max(1rem,calc((100vw-80rem)/2+1rem))] top-[3.75rem] m-0 w-64 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 shadow-xl"
+        className="fixed inset-auto right-[max(1rem,var(--safe-r),calc((100vw-80rem)/2+1rem))] top-[calc(3.75rem+var(--safe-t))] m-0 w-64 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 shadow-xl"
       >
         <p aria-hidden className={heading}>
           {t.theme}
