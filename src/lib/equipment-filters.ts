@@ -1,5 +1,6 @@
-import { EQUIPMENT_STATUSES, type Equipment, type EquipmentStatus } from "@/db/schema";
-import { matchesQuery } from "@/lib/text";
+import type { EquipmentRecord } from "@/db/schema";
+import { EQUIPMENT_STATUSES, type EquipmentStatus } from "@/lib/equipment-status";
+import { matchesEquipment } from "@/lib/search";
 
 /** Filter state lives in the URL (?q=&model=&customer=&status=). */
 export type EquipmentFilters = {
@@ -36,18 +37,21 @@ export function hasActiveFilters(f: EquipmentFilters): boolean {
   return Boolean(f.q || f.model || f.customer || f.status);
 }
 
-export function filterEquipment(rows: Equipment[], f: EquipmentFilters): Equipment[] {
+export function filterEquipment(
+  rows: EquipmentRecord[],
+  f: EquipmentFilters,
+): EquipmentRecord[] {
   return rows.filter(
     (e) =>
       (!f.model || e.model === f.model) &&
       (!f.customer || e.customer === f.customer) &&
       (!f.status || e.status === f.status) &&
-      matchesQuery(f.q, e.id, e.model, e.customer, e.city, e.serialNumber),
+      matchesEquipment(f.q, e),
   );
 }
 
 /** Dropdown options and form suggestions come from the data itself, sorted Greek-aware. */
-export function filterOptions(rows: Equipment[]) {
+export function filterOptions(rows: EquipmentRecord[]) {
   const sorted = (values: string[]) =>
     [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "el"));
   return {

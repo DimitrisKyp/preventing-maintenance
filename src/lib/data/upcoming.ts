@@ -2,7 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { todayISO } from "@/lib/dates";
 import { buildUpcoming, type UpcomingRow } from "@/lib/maintenance";
-import { matchesQuery } from "@/lib/text";
+import { matchesEquipment } from "@/lib/search";
 import { listEquipment } from "./equipment";
 import { latestServiceDates } from "./services";
 
@@ -19,14 +19,7 @@ export async function getUpcoming(query = ""): Promise<{
   ]);
   const today = todayISO();
   const rows = buildUpcoming(allEquipment, lastDates, today).filter((r) =>
-    matchesQuery(
-      query,
-      r.equipment.id,
-      r.equipment.model,
-      r.equipment.customer,
-      r.equipment.city,
-      r.equipment.serialNumber,
-    ),
+    matchesEquipment(query, r.equipment),
   );
   return { today, rows };
 }

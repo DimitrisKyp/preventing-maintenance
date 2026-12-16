@@ -2,9 +2,8 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { AutoSubmitSelect } from "@/components/client";
 import { buttonStyles, inputClass } from "@/components/ui";
-import { EQUIPMENT_STATUSES } from "@/db/schema";
+import { EQUIPMENT_STATUSES } from "@/lib/equipment-status";
 import { hasActiveFilters, type EquipmentFilters } from "@/lib/equipment-filters";
-import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 const label = "mb-1 block text-xs font-medium text-neutral-600";
@@ -15,15 +14,17 @@ const label = "mb-1 block text-xs font-medium text-neutral-600";
  * With JS, choosing a dropdown value submits immediately.
  */
 export function EquipmentFilterBar({
-  lang,
   filters,
   options,
   d,
+  clearHref,
+  hidden = {},
 }: {
-  lang: Locale;
   filters: EquipmentFilters;
   options: { models: string[]; customers: string[] };
   d: Dictionary;
+  clearHref: string;
+  hidden?: Record<string, string>;
 }) {
   // `key` on the form remounts it when the URL changes, so uncontrolled
   // inputs (defaultValue) reset correctly after "Clear filters".
@@ -34,6 +35,9 @@ export function EquipmentFilterBar({
       aria-label={d.common.filter}
       className="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap"
     >
+      {Object.entries(hidden).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <div>
         <label htmlFor="f-model" className={label}>
           {d.equipment.model}
@@ -91,7 +95,7 @@ export function EquipmentFilterBar({
         {d.common.filter}
       </button>
       {hasActiveFilters(filters) && (
-        <Link href={`/${lang}/equipment`} className={buttonStyles.ghost}>
+        <Link href={clearHref} className={buttonStyles.ghost}>
           <X aria-hidden />
           {d.common.clearFilters}
         </Link>

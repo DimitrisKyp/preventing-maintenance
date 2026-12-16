@@ -9,9 +9,18 @@ import { usePopover } from "./use-popover";
 
 export type NavItem = { href: string; label: string; /** For the bottom bar. */ short?: string };
 
+/** For the offline page, where the section isn't in the pathname. */
+type NavTarget = {
+  /** Current path without locale, e.g. "/equipment". Default: from the URL. */
+  current?: string;
+  /** Builds the link URLs. Default: `/${lang}${href}`. */
+  linkTo?: (href: string) => string;
+};
+
 /** href -> is this the current section? */
-function useIsActive() {
-  const rest = usePathname().replace(/^\/(el|en)(?=\/|$)/, ""); // path without locale
+function useIsActive(current?: string) {
+  const pathname = usePathname();
+  const rest = current ?? pathname.replace(/^\/(el|en)(?=\/|$)/, ""); // path without locale
   return (href: string) => (href === "" ? rest === "" || rest === "/" : rest.startsWith(href));
 }
 
@@ -19,12 +28,14 @@ export function NavLinks({
   lang,
   items,
   label,
-}: {
+  current,
+  linkTo = (href) => `/${lang}${href}`,
+}: NavTarget & {
   lang: Locale;
   items: NavItem[];
   label: string;
 }) {
-  const isActive = useIsActive();
+  const isActive = useIsActive(current);
 
   return (
     // flex-1 + min-w-0: take the space between title and user, and allow
@@ -37,7 +48,7 @@ export function NavLinks({
           return (
             <li key={item.href}>
               <Link
-                href={`/${lang}${item.href}`}
+                href={linkTo(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`block whitespace-nowrap rounded-full px-2 py-1.5 xl:px-3 font-medium transition-colors ${
                   active
@@ -79,20 +90,22 @@ const pill = (active: boolean) =>
 export function BottomNav({
   lang,
   items,
-  menuItems,
+  menuItems = [],
   label,
   menuLabel,
+  current,
+  linkTo = (href) => `/${lang}${href}`,
   children,
-}: {
+}: NavTarget & {
   lang: Locale;
   items: NavItem[];
-  menuItems: NavItem[];
+  menuItems?: NavItem[];
   label: string;
-  menuLabel: string;
+  menuLabel?: string;
   /** Who is logged in, at the end of the menu. */
-  children: ReactNode;
+  children?: ReactNode;
 }) {
-  const isActive = useIsActive();
+  const isActive = useIsActive(current);
   const { id: menuId, ref: menuRef } = usePopover();
   const menuActive = menuItems.some((item) => isActive(item.href));
 
@@ -108,7 +121,7 @@ export function BottomNav({
           return (
             <li key={item.href}>
               <Link
-                href={`/${lang}${item.href}`}
+                href={linkTo(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`${tab} ${tabColor(active)}`}
               >
@@ -141,7 +154,7 @@ export function BottomNav({
                   return (
                     <li key={item.href}>
                       <Link
-                        href={`/${lang}${item.href}`}
+                        href={linkTo(item.href)}
                         aria-current={active ? "page" : undefined}
                         onClick={() => menuRef.current?.hidePopover()}
                         className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium ${

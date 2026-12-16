@@ -90,8 +90,8 @@ terms). Restore it from the dashboard, or keep it active by using the app regula
 
 ## Install it on a phone
 
-The site can be added to the Home Screen and then opens full screen, like an app. It still needs an
-internet connection.
+The site can be added to the Home Screen and then opens full screen, like an app. Without a
+connection it opens view only (see [Offline](#offline-view-only)); open it once online after installing.
 
 - **iPhone/iPad:** open the site in Safari, then *Share → Add to Home Screen*.
 - **Android:** open it in Chrome, then *⋮ → Add to Home screen → Install*.
@@ -113,6 +113,8 @@ src/
   app/[lang]/(app)/        the pages; per-user content streams inside <Suspense>
   app/api/export/[kind]/   Excel downloads
   app/actions/import.ts    in-app Excel/CSV import (preview -> confirm); pure logic in lib/import/
+  lib/offline/             offline copy: what is saved, where, and URL mapping (+ public/sw.js)
+  components/views/        page contents without data fetching, shared by live and offline pages
   i18n/                    Greek/English dictionaries (English is type-checked against Greek)
 deploy/                    Docker Compose + Caddy for self-hosting (guide: docs/self-hosting.md)
 scripts/                   import-excel.ts, create-admin.ts, seed-demo.ts, clear-data.ts
@@ -131,6 +133,23 @@ scripts/                   import-excel.ts, create-admin.ts, seed-demo.ts, clear
 The policy is one function, [`can()`](src/lib/auth/permissions.ts). The UI uses it to hide buttons.
 Every Server Action and data function checks it **again on the server**, and that server check is the
 real protection.
+
+## Offline (view only)
+
+Open the app once while signed in and online; after that it also opens with no connection, showing
+the last saved data with an "Offline: view only" banner and the time of the copy.
+
+- **What is saved:** all analysers and service records (no users, no audit log), as one JSON document
+  from `/api/offline-snapshot`. It refreshes on page changes (at most every 30 s) and every 5 minutes
+  while the app is open.
+- **How it opens:** [`public/sw.js`](public/sw.js) (a service worker) tries the network first. If a page
+  load fails, it redirects to `/[lang]/offline?view=…`, which renders the **same views**
+  (`src/components/views/`) from the saved data. Statuses are recalculated for the current day.
+- **Data on the device:** it is unencrypted in the browser profile. It is deleted on the login page
+  (so on logout or when a session is ended), and ignored after 30 days. Deactivating a user can't
+  reach a device that stays offline. Log out on shared computers.
+- **Testing:** it is off in `npm run dev`. Use `npm run build && npm start`, sign in, wait a few
+  seconds, then stop the server and reload.
 
 ## Security notes
 
