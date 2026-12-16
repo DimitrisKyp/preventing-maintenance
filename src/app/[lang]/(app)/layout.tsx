@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
+import { ConnectionBanner } from "@/components/offline/connection-banner";
+import { OfflineSync } from "@/components/offline/offline-sync";
 import { PreferencesMenu } from "@/components/preferences";
 import { buttonStyles } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/dal";
@@ -56,6 +58,7 @@ export default async function AppLayout({
             </form>
           </div>
         </div>
+        <ConnectionBanner t={d.offline} />
       </header>
       <main id="main" className="mx-auto max-w-7xl px-safe pb-[calc(6rem+var(--safe-b))] pt-6 lg:pb-[calc(1.5rem+var(--safe-b))]">
         {children}
@@ -63,6 +66,10 @@ export default async function AppLayout({
       {/* Outside the header: its backdrop-filter would trap a fixed child. */}
       <Suspense fallback={null}>
         <MobileNav lang={lang} />
+      </Suspense>
+      {/* usePathname() is request data on dynamic routes -> Suspense. */}
+      <Suspense fallback={null}>
+        <OfflineSync />
       </Suspense>
     </>
   );

@@ -1,5 +1,6 @@
 import { Microscope } from "lucide-react";
 import type { Metadata } from "next";
+import { ClearOfflineData } from "@/components/offline/clear-offline-data";
 import { PreferencesMenu } from "@/components/preferences";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -29,6 +30,7 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/login">) 
         </p>
         <h1 className="mb-6 text-2xl font-semibold tracking-tight">{d.auth.title}</h1>
         <LoginForm lang={lang} t={d.auth} />
+        <ClearOfflineData />
       </div>
     </main>
   );

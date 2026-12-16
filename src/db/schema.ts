@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { EQUIPMENT_STATUSES } from "../lib/equipment-status";
 
 // ---------------------------------------------------------------------------
 // The schema is the single source of truth: Drizzle generates the SQL
@@ -24,9 +25,9 @@ export const roleEnum = pgEnum("role", ["admin", "tech", "viewer"]);
 export const ROLES = roleEnum.enumValues;
 export type Role = (typeof ROLES)[number]; // "admin" | "tech" | "viewer"
 
-export const equipmentStatusEnum = pgEnum("equipment_status", ["active", "inactive"]);
-export const EQUIPMENT_STATUSES = equipmentStatusEnum.enumValues;
-export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
+export const equipmentStatusEnum = pgEnum("equipment_status", EQUIPMENT_STATUSES);
+export { EQUIPMENT_STATUSES };
+export type { EquipmentStatus } from "../lib/equipment-status";
 
 export const auditActionEnum = pgEnum("audit_action", ["create", "update", "delete", "login"]);
 export const AUDIT_ACTIONS = auditActionEnum.enumValues;
@@ -131,6 +132,8 @@ export const auditLog = pgTable(
 // Inferred row types — use these everywhere instead of hand-written interfaces.
 export type User = typeof users.$inferSelect;
 export type Equipment = typeof equipment.$inferSelect;
+/** What the views need; `createdAt` (a Date) wouldn't survive JSON. */
+export type EquipmentRecord = Omit<Equipment, "createdAt">;
 export type NewEquipment = typeof equipment.$inferInsert;
 export type Service = typeof services.$inferSelect;
 export type NewService = typeof services.$inferInsert;

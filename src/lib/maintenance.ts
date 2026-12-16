@@ -4,7 +4,7 @@
 // daily timer. Here it's a pure function computed on every request: it can
 // never be stale, and there's no scheduled job to maintain.
 
-import type { Equipment } from "@/db/schema";
+import type { EquipmentRecord } from "@/db/schema";
 import { addMonths, diffDays, type ISODate } from "./dates";
 
 export const SERVICE_STATUSES = [
@@ -19,7 +19,7 @@ export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
 export const UPCOMING_WINDOW_MONTHS = 2;
 
 export type UpcomingRow = {
-  equipment: Equipment;
+  equipment: EquipmentRecord;
   lastService: ISODate | null;
   nextService: ISODate | null;
   daysLeft: number | null; // negative = days overdue
@@ -51,7 +51,7 @@ export function computeStatus(
  * @param lastServiceByEquipment latest service date per equipment id
  */
 export function buildUpcoming(
-  allEquipment: Equipment[],
+  allEquipment: EquipmentRecord[],
   lastServiceByEquipment: Map<number, ISODate>,
   today: ISODate,
 ): UpcomingRow[] {

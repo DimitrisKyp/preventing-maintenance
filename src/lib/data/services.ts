@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { equipment, services, users } from "@/db/schema";
 import { requirePermission } from "@/lib/auth/dal";
 import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
-import { matchesQuery } from "@/lib/text";
+import { matchesService } from "@/lib/search";
 import type { ISODate } from "@/lib/dates";
 
 // One query with a JOIN replaces the Excel macro that *copied* model, S/N and
@@ -42,18 +42,7 @@ export async function listServices(
     : base
   ).orderBy(desc(services.serviceDate), desc(services.id));
 
-  return rows.filter((r) =>
-    matchesQuery(
-      opts.query ?? "",
-      r.equipmentId,
-      r.model,
-      r.serialNumber,
-      r.customer,
-      r.technician,
-      r.serviceType,
-      r.notes,
-    ),
-  );
+  return rows.filter((r) => matchesService(opts.query ?? "", r));
 }
 
 export async function getService(id: number): Promise<ServiceRow | undefined> {
