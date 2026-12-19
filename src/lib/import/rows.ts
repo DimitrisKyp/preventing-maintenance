@@ -55,7 +55,7 @@ export function cleanCell(value: string): string {
 
 const REQUIRED: Record<ImportKind, string[][]> = {
   // each inner list = "at least one of these columns"
-  equipment: [["model"], ["customer"]],
+  equipment: [["model"], ["serialNumber"]],
   services: [["serviceDate"], ["equipmentId", "serialNumber"]],
 };
 
@@ -164,7 +164,7 @@ export function classifyEquipment(
       city: cells.city ?? "",
       serialNumber: cells.serialNumber ?? "",
       status: status ?? "active",
-      frequencyMonths: cells.frequencyMonths || "12",
+      frequencyMonths: cells.frequencyMonths ?? "",
       technician: cells.technician ?? "",
       serviceType: cells.serviceType ?? "",
       notes: cells.notes ?? "",

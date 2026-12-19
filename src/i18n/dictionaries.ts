@@ -107,6 +107,7 @@ const el = {
     history: "Ιστορικό service",
     idHelp: "Αφήστε κενό για αυτόματη αρίθμηση.",
     defaultsHelp: "Προεπιλογή που συμπληρώνεται σε κάθε νέο service.",
+    technicianHelp: "Αν μείνει κενό, γράφεται TBA.",
   },
   service: {
     equipment: "Αναλυτής",
@@ -117,6 +118,8 @@ const el = {
     new: "Καταχώρηση service",
     edit: "Επεξεργασία service",
     chooseEquipment: "Επιλέξτε αναλυτή…",
+    findEquipment: "Αναζήτηση: S/N, μοντέλο, πελάτης…",
+    noEquipmentMatch: "Δεν βρέθηκε αναλυτής",
     prefillHelp: "Συμπληρώνεται από τον αναλυτή αν μείνει κενό.",
     technicianHelp: "Προεπιλογή: το όνομά σας. Μπορείτε να το αλλάξετε.",
   },
@@ -322,6 +325,7 @@ const en: Dictionary = {
     history: "Service history",
     idHelp: "Leave empty to auto-number.",
     defaultsHelp: "Default pre-filled on every new service.",
+    technicianHelp: "Saved as TBA if left empty.",
   },
   service: {
     equipment: "Analyser",
@@ -332,6 +336,8 @@ const en: Dictionary = {
     new: "Log a service",
     edit: "Edit service",
     chooseEquipment: "Choose an analyser…",
+    findEquipment: "Search: S/N, model, customer…",
+    noEquipmentMatch: "No analyser found",
     prefillHelp: "Taken from the analyser if left empty.",
     technicianHelp: "Defaults to your name. You can change it.",
   },

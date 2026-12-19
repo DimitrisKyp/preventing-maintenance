@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
+import { matchesQuery } from "@/lib/text";
 import { saveService } from "@/app/actions/services";
 import { SubmitButton, SuggestInput } from "@/components/client";
 import {
@@ -17,6 +18,8 @@ import type { Locale } from "@/i18n/config";
 export type EquipmentOption = {
   id: number;
   label: string;
+  /** Model, S/N, customer and city, for the search box. */
+  search: string;
   serviceType: string;
 };
 
@@ -64,12 +67,31 @@ export function ServiceForm({
     ? options.find((o) => o.id === defaultEquipmentId)
     : undefined;
 
+  // Controlled so the search box can pick an analyser and filtering never
+  // drops the current choice.
+  const [equipmentId, setEquipmentId] = useState(
+    v("equipmentId", defaultEquipmentId ? String(defaultEquipmentId) : ""),
+  );
+  const [query, setQuery] = useState("");
+  const matches = options.filter((o) => matchesQuery(query, o.search));
+  const shown = matches.some((o) => String(o.id) === equipmentId)
+    ? matches
+    : [...options.filter((o) => String(o.id) === equipmentId), ...matches];
+
   // Like the Excel macro: when an analyser is picked, fill an empty type
   // with its default (the server applies the same rule as a fallback).
   function onEquipmentChange(id: string) {
+    setEquipmentId(id);
     const opt = options.find((o) => String(o.id) === id);
     if (!opt) return;
     if (typeRef.current && !typeRef.current.value) typeRef.current.value = opt.serviceType;
+  }
+
+  function onSearch(value: string) {
+    setQuery(value);
+    const found = options.filter((o) => matchesQuery(value, o.search));
+    // Exactly one analyser left: choose it, like typing a full S/N.
+    if (value.trim() && found.length === 1) onEquipmentChange(String(found[0].id));
   }
 
   return (
@@ -83,17 +105,28 @@ export function ServiceForm({
 
       <div className="sm:col-span-2">
         <Field label={t.equipment} name="equipmentId" error={err.equipmentId}>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onSearch(e.target.value)}
+            // Enter here means "search", not "save the form".
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            placeholder={t.findEquipment}
+            aria-label={t.findEquipment}
+            autoComplete="off"
+            className={inputClass}
+          />
           <select
             {...fieldProps("equipmentId", err.equipmentId)}
             required
-            defaultValue={v("equipmentId", defaultEquipmentId ? String(defaultEquipmentId) : "")}
+            value={equipmentId}
             onChange={(e) => onEquipmentChange(e.target.value)}
             className={inputClass}
           >
             <option value="" disabled>
-              {t.chooseEquipment}
+              {query.trim() && matches.length === 0 ? t.noEquipmentMatch : t.chooseEquipment}
             </option>
-            {options.map((o) => (
+            {shown.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>

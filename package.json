@@ -15,7 +15,8 @@
     "import": "tsx --env-file-if-exists=.env.local scripts/import-excel.ts",
     "create-admin": "tsx --env-file-if-exists=.env.local scripts/create-admin.ts",
     "seed:demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo.ts",
-    "db:clear": "tsx --env-file-if-exists=.env.local scripts/clear-data.ts"
+    "db:clear": "tsx --env-file-if-exists=.env.local scripts/clear-data.ts",
+    "db:format-models": "tsx --env-file-if-exists=.env.local scripts/format-models.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

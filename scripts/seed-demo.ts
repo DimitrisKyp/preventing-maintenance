@@ -13,6 +13,7 @@ import { count } from "drizzle-orm";
 import { closeDb, db } from "../src/db";
 import { equipment, services, type NewEquipment, type NewService } from "../src/db/schema";
 import { addMonths, todayISO, type ISODate } from "../src/lib/dates";
+import { formatModelName } from "../src/lib/text";
 import type { ServiceStatus } from "../src/lib/maintenance";
 import { syncEquipmentIdSequence } from "../src/db/sequences";
 
@@ -113,7 +114,7 @@ async function main() {
     const technician = pick(TECHNICIANS);
     eqRows.push({
       id,
-      model: m.model,
+      model: formatModelName(m.model),
       customer,
       city,
       serialNumber: m.serial(),

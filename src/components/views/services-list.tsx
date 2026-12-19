@@ -38,7 +38,6 @@ export function ServicesListView({
       <Table label={d.nav.services}>
         <thead>
           <tr>
-            <th className={th}>{d.equipment.id}</th>
             <th className={th}>{d.equipment.model}</th>
             <th className={th}>{d.equipment.serialNumber}</th>
             <th className={th}>{d.equipment.customer}</th>
@@ -56,7 +55,6 @@ export function ServicesListView({
         <tbody>
           {rows.map((s) => (
             <tr key={s.id} className={rowLink}>
-              <td className={`${td} tabular-nums text-neutral-500`}>{s.equipmentId}</td>
               <td data-m="title" className={td}>
                 <Link href={href(`/equipment/${s.equipmentId}`)} className={stretchedLink}>
                   {s.model}
@@ -77,7 +75,7 @@ export function ServicesListView({
               )}
             </tr>
           ))}
-          {rows.length === 0 && <EmptyRow colSpan={canEdit ? 9 : 8} text={d.common.noData} />}
+          {rows.length === 0 && <EmptyRow colSpan={canEdit ? 8 : 7} text={d.common.noData} />}
         </tbody>
       </Table>
       <p className="mt-2 text-sm text-neutral-500">
