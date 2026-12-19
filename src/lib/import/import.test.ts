@@ -47,12 +47,19 @@ describe("readTable", () => {
   it("maps Greek and English headers (accent/case-insensitive) and skips blank rows", () => {
     const { records, missing } = readTable("equipment", [
       ["", ""],
-      ["id αναλυτη", "Model", "CUSTOMER", "Unknown column"],
-      ["7", "MINICAP", "ΚΛΙΝΙΚΗ", "ignored"],
-      ["", "", "", ""],
+      ["id αναλυτη", "Model", "CUSTOMER", "s/n", "Unknown column"],
+      ["7", "MINICAP", "ΚΛΙΝΙΚΗ", "100", "ignored"],
+      ["", "", "", "", ""],
     ]);
     expect(missing).toEqual([]);
-    expect(records).toEqual([{ line: 3, cells: { id: "7", model: "MINICAP", customer: "ΚΛΙΝΙΚΗ" } }]);
+    expect(records).toEqual([
+      { line: 3, cells: { id: "7", model: "MINICAP", customer: "ΚΛΙΝΙΚΗ", serialNumber: "100" } },
+    ]);
+  });
+
+  it("requires only the model and S/N columns for analysers", () => {
+    expect(readTable("equipment", [["Πελάτης"]]).missing).toEqual([["model"], ["serialNumber"]]);
+    expect(readTable("equipment", [["Μοντέλο", "S/N"]]).missing).toEqual([]);
   });
 
   it("still reads the installer column under its old name", () => {

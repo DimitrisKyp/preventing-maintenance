@@ -9,7 +9,10 @@ export async function getEquipmentOptions(includeId?: number): Promise<Equipment
     .filter((e) => e.status === "active" || e.id === includeId)
     .map((e) => ({
       id: e.id,
-      label: `#${e.id} · ${e.model} · S/N ${e.serialNumber} · ${e.customer}`,
+      label: [e.model, e.serialNumber && `S/N ${e.serialNumber}`, e.customer]
+        .filter(Boolean)
+        .join(" · "),
+      search: [e.model, e.serialNumber, e.customer, e.city].join(" "),
       serviceType: e.serviceType,
     }));
 }

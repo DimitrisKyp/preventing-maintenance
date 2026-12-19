@@ -56,13 +56,13 @@ export function EquipmentForm({ lang, d, initial, suggestions, cancelHref }: Pro
         <SuggestInput {...fieldProps("model", err.model)} required defaultValue={v("model")} suggestions={suggestions.models} />
       </Field>
       <Field label={t.customer} name="customer" error={err.customer}>
-        <SuggestInput {...fieldProps("customer", err.customer)} required defaultValue={v("customer")} suggestions={suggestions.customers} />
+        <SuggestInput {...fieldProps("customer", err.customer)} defaultValue={v("customer")} suggestions={suggestions.customers} />
       </Field>
       <Field label={t.city} name="city" error={err.city}>
         <SuggestInput {...fieldProps("city", err.city)} defaultValue={v("city")} suggestions={suggestions.cities} />
       </Field>
       <Field label={t.serialNumber} name="serialNumber" error={err.serialNumber}>
-        <input {...fieldProps("serialNumber", err.serialNumber)} defaultValue={v("serialNumber")} className={inputClass} />
+        <input {...fieldProps("serialNumber", err.serialNumber)} required defaultValue={v("serialNumber")} className={inputClass} />
       </Field>
       <Field label={t.status} name="status" error={err.status}>
         <select {...fieldProps("status", err.status)} defaultValue={v("status") ?? "active"} className={inputClass}>
@@ -76,13 +76,16 @@ export function EquipmentForm({ lang, d, initial, suggestions, cancelHref }: Pro
           type="number"
           min={1}
           max={120}
-          required
           defaultValue={v("frequencyMonths") ?? "12"}
           className={inputClass}
         />
       </Field>
-      <Field label={t.technician} name="technician" error={err.technician}>
-        <SuggestInput {...fieldProps("technician", err.technician)} defaultValue={v("technician")} suggestions={suggestions.technicians} />
+      <Field label={t.technician} name="technician" error={err.technician} help={t.technicianHelp}>
+        <SuggestInput
+          {...fieldProps("technician", err.technician, t.technicianHelp)}
+          defaultValue={v("technician")}
+          suggestions={suggestions.technicians}
+        />
       </Field>
       <Field label={t.serviceType} name="serviceType" error={err.serviceType} help={t.defaultsHelp}>
         <SuggestInput
