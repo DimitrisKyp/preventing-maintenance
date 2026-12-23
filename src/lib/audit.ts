@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/db";
+import { db, type Database } from "@/db";
 import { auditLog, type AuditAction } from "@/db/schema";
 import type { SessionUser } from "./auth/session";
 
@@ -15,14 +15,20 @@ export function diff(before: Json, after: Json): Json {
   return changes;
 }
 
+/**
+ * Writes one audit entry. Pass the transaction (`tx`) that made the change,
+ * so the change and its entry are stored together or not at all: otherwise a
+ * dropped connection between the two leaves a change nobody can trace.
+ */
 export async function audit(
   user: Pick<SessionUser, "id" | "name">,
   action: AuditAction,
   entity: string,
   entityId: string | number | null,
   details?: Json,
+  executor: Pick<Database, "insert"> = db,
 ): Promise<void> {
-  await db.insert(auditLog).values({
+  await executor.insert(auditLog).values({
     userId: user.id,
     userName: user.name,
     action,

@@ -23,13 +23,15 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
   const lang = toLocale((await params).lang);
   const user = await requireUser(lang);
   const d = getDictionary(lang);
-  const q = firstParam((await searchParams).q);
+  const sp = await searchParams;
+  const q = firstParam(sp.q);
 
   return (
     <ServicesListView
       d={d}
       rows={await listServices({ query: q })}
       q={q}
+      page={Number(firstParam(sp.page)) || 1}
       href={liveHref(lang)}
       canEdit={can(user, "update", "service")}
       actions={

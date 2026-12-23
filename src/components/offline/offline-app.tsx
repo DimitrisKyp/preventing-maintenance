@@ -165,6 +165,7 @@ function OfflineContent({ lang, d, snapshot }: Props & { snapshot: OfflineSnapsh
           d={d}
           rows={snapshot.services.filter((s) => matchesService(q, s))}
           q={q}
+          page={Number(params.get("page")) || 1}
           href={href}
           formFields={{ view: "services" }}
         />

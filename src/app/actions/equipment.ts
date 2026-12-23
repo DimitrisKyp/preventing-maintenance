@@ -4,7 +4,7 @@ import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { isUniqueViolation } from "@/db/errors";
+import { isForeignKeyViolation, isUniqueViolation } from "@/db/errors";
 import { syncEquipmentIdSequence } from "@/db/sequences";
 import { equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
@@ -64,43 +64,43 @@ export async function saveEquipment(
     return null;
   };
 
+  // Each write runs in ONE transaction with its audit entry (and, for a typed
+  // id, the counter sync): all of it is stored, or none of it. A unique
+  // violation inside rolls everything back, then becomes a field message.
   let id: number;
-  if (existingId) {
-    const [before] = await db.select().from(equipment).where(eq(equipment.id, existingId));
-    if (!before) return { message: d.errors.notFound, values };
-    if (equipmentKey(before) !== equipmentKey(data) && (await findSameSerial(data))) return serialTaken();
-    try {
-      await db.update(equipment).set(withEquipmentKey(data)).where(eq(equipment.id, existingId));
-    } catch (e) {
-      const friendly = await duplicateError(e);
-      if (friendly) return friendly;
-      throw e;
+  try {
+    if (existingId) {
+      const [before] = await db.select().from(equipment).where(eq(equipment.id, existingId));
+      if (!before) return { message: d.errors.notFound, values };
+      if (equipmentKey(before) !== equipmentKey(data) && (await findSameSerial(data))) return serialTaken();
+      await db.transaction(async (tx) => {
+        await tx.update(equipment).set(withEquipmentKey(data)).where(eq(equipment.id, existingId));
+        await audit(user, "update", "equipment", existingId, diff(before, data), tx);
+      });
+      id = existingId;
+    } else {
+      if (await findSameSerial(data)) return serialTaken();
+      if (requestedId) {
+        const [taken] = await db
+          .select({ id: equipment.id })
+          .from(equipment)
+          .where(eq(equipment.id, requestedId));
+        if (taken) return { errors: { id: d.errors.idTaken }, values };
+      }
+      id = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(equipment)
+          .values({ ...withEquipmentKey(data), ...(requestedId ? { id: requestedId } : {}) })
+          .returning({ id: equipment.id });
+        if (requestedId) await syncEquipmentIdSequence(tx);
+        await audit(user, "create", "equipment", row.id, data, tx);
+        return row.id;
+      });
     }
-    await audit(user, "update", "equipment", existingId, diff(before, data));
-    id = existingId;
-  } else {
-    if (await findSameSerial(data)) return serialTaken();
-    if (requestedId) {
-      const [taken] = await db
-        .select({ id: equipment.id })
-        .from(equipment)
-        .where(eq(equipment.id, requestedId));
-      if (taken) return { errors: { id: d.errors.idTaken }, values };
-    }
-    let row;
-    try {
-      [row] = await db
-        .insert(equipment)
-        .values({ ...withEquipmentKey(data), ...(requestedId ? { id: requestedId } : {}) })
-        .returning({ id: equipment.id });
-    } catch (e) {
-      const friendly = await duplicateError(e);
-      if (friendly) return friendly;
-      throw e;
-    }
-    if (requestedId) await syncEquipmentIdSequence(db);
-    await audit(user, "create", "equipment", row.id, data);
-    id = row.id;
+  } catch (e) {
+    const friendly = await duplicateError(e);
+    if (friendly) return friendly;
+    throw e;
   }
 
   revalidatePath(`/${lang}`, "layout");
@@ -125,6 +125,8 @@ export async function deleteEquipment(
   }
 
   // Protect history: deleting an analyser with services is not allowed.
+  // This check answers early; the foreign key (ON DELETE RESTRICT) is the
+  // guarantee if a service is added in the meantime.
   const [{ n }] = await db
     .select({ n: count() })
     .from(services)
@@ -133,8 +135,16 @@ export async function deleteEquipment(
 
   const [before] = await db.select().from(equipment).where(eq(equipment.id, id));
   if (!before) return { message: d.errors.notFound };
-  await db.delete(equipment).where(eq(equipment.id, id));
-  await audit(user, "delete", "equipment", id, before);
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(equipment).where(eq(equipment.id, id));
+      // serialKey is internal; undefined fields are dropped from the JSON.
+      await audit(user, "delete", "equipment", id, { ...before, serialKey: undefined }, tx);
+    });
+  } catch (e) {
+    if (isForeignKeyViolation(e)) return { message: d.errors.equipmentHasHistory };
+    throw e;
+  }
 
   revalidatePath(`/${lang}`, "layout");
   redirect(`/${lang}/equipment`);

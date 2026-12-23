@@ -3,6 +3,7 @@
 import { inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
+import { isForeignKeyViolation } from "@/db/errors";
 import { auditLog, equipment, services } from "@/db/schema";
 import { syncEquipmentIdSequence } from "@/db/sequences";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
@@ -241,7 +242,20 @@ async function commitServices(items: unknown[], user: SessionUser, d: Dictionary
   const valid = parsed.filter((p) => found.has(p.equipmentId));
   if (valid.length === 0) return { ok: true, inserted: 0, skipped: items.length };
 
-  const inserted = await db.transaction(async (tx) => {
+  // An analyser deleted after the check above makes the insert fail on the
+  // foreign key; the transaction then rolls back and the user retries.
+  let inserted: number;
+  try {
+    inserted = await insertServices(ids, valid, user);
+  } catch (e) {
+    if (isForeignKeyViolation(e)) return { ok: false, message: d.errors.generic };
+    throw e;
+  }
+  return { ok: true, inserted, skipped: items.length - inserted };
+}
+
+function insertServices(ids: number[], valid: ServiceImport[], user: SessionUser): Promise<number> {
+  return db.transaction(async (tx) => {
     const current = await tx
       .select({ equipmentId: services.equipmentId, serviceDate: services.serviceDate, serviceType: services.serviceType })
       .from(services)
@@ -266,5 +280,4 @@ async function commitServices(items: unknown[], user: SessionUser, d: Dictionary
     );
     return rows.length;
   });
-  return { ok: true, inserted, skipped: items.length - inserted };
 }

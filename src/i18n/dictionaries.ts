@@ -240,6 +240,10 @@ const el = {
     confirmDelete: "Σίγουρα θέλετε να το διαγράψετε;",
     details: "Λεπτομέρειες",
     rows: "εγγραφές",
+    pagination: "Σελίδες",
+    previous: "Προηγούμενη",
+    next: "Επόμενη",
+    range: "{from}–{to} από {total}",
   },
   errors: {
     required: "Υποχρεωτικό πεδίο.",
@@ -501,6 +505,10 @@ const en: Dictionary = {
     confirmDelete: "Are you sure you want to delete this?",
     details: "Details",
     rows: "rows",
+    pagination: "Pages",
+    previous: "Previous",
+    next: "Next",
+    range: "{from}–{to} of {total}",
   },
   errors: {
     required: "Required field.",
