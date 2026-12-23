@@ -44,7 +44,25 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: roleEnum("role").notNull().default("viewer"),
   active: boolean("active").notNull().default(true),
+  // Self sign-up waiting for an admin. Kept in this table (not a separate
+  // one) so the UNIQUE username constraint also covers pending names.
+  // Pending rows are always inactive, so every `active` check still holds.
+  pending: boolean("pending").notNull().default(false),
   createdAt: createdAt(),
+}).enableRLS();
+
+// "Forgot password" flow, at most one row per user:
+// 1. the user asks -> row with requestedAt (the admin sees it)
+// 2. the admin creates a link -> tokenHash + expiresAt are filled in
+// 3. the user opens the link -> row deleted (single use)
+// As with sessions, only sha256(token) is stored.
+export const passwordResets = pgTable("password_resets", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }),
+  tokenHash: text("token_hash").unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
 }).enableRLS();
 
 // Database sessions: the browser holds a random token, we store only its

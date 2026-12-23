@@ -6,6 +6,7 @@ export type FormState =
   | {
       errors?: Record<string, string>; // field name -> message
       message?: string; // form-level error
+      notice?: string; // form-level success
       values?: Record<string, string>; // echo input back so it isn't lost
     }
   | undefined;

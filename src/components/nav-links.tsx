@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ClipboardList, History, LayoutDashboard, Menu, Microscope, Users } from "lucide-react";
+import { CalendarClock, ClipboardList, History, LayoutDashboard, Menu, Microscope, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -74,6 +74,7 @@ const icons: Record<string, typeof Menu> = {
   "/services": History,
   "/users": Users,
   "/audit": ClipboardList,
+  "/account": UserRound,
 };
 
 const tab =

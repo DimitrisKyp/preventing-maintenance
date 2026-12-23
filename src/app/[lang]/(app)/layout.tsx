@@ -1,12 +1,13 @@
-import { LogOut, Microscope } from "lucide-react";
+import { LogOut, Microscope, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
+import { AccountWatch } from "@/components/account-watch";
 import { BottomNav, NavLinks, type NavItem } from "@/components/nav-links";
 import { ConnectionBanner } from "@/components/offline/connection-banner";
 import { OfflineSync } from "@/components/offline/offline-sync";
 import { PreferencesMenu } from "@/components/preferences";
-import { buttonStyles } from "@/components/ui";
+import { buttonStyles, IconLink } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import type { SessionUser } from "@/lib/auth/session";
@@ -96,7 +97,7 @@ async function MobileNav({ lang }: { lang: Locale }) {
   const d = getDictionary(lang);
   const { main, admin } = navItems(user, d);
   return (
-    <BottomNav lang={lang} items={main} menuItems={admin} label={d.nav.mainNav} menuLabel={d.nav.more}>
+    <BottomNav lang={lang} items={main} menuItems={[...admin, { href: "/account", label: d.nav.account }]} label={d.nav.mainNav} menuLabel={d.nav.more}>
       <p className="px-3 py-2 text-sm text-neutral-600">
         <span className="block font-medium text-neutral-900">{user.name}</span>
         {d.roles[user.role]}
@@ -114,13 +115,23 @@ async function UserNav({ lang }: { lang: Locale }) {
   // A fragment: nav and user name become direct flex children of the header row.
   return (
     <>
+      {/* Reloads this tab if another tab signs in as someone else or out. */}
+      <AccountWatch userId={user.id} />
       <NavLinks lang={lang} items={[...main, ...admin]} label={d.nav.mainNav} />
-      {/* Hidden only from lg to xl, where the nav needs the room. Long names are cut; the tooltip has the full name and role. */}
-      <span
-        className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800 sm:text-right sm:font-normal sm:text-neutral-600 lg:hidden xl:block xl:max-w-32 xl:flex-none"
-        title={`${user.name} · ${d.roles[user.role]}`}
+      {/* Links to the account page. Hidden only from lg to xl, where the nav needs the room. Long names are cut; the tooltip has the full name and role. */}
+      <Link
+        href={`/${lang}/account`}
+        className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-800 underline-offset-4 hover:underline sm:text-right sm:font-normal sm:text-neutral-600 lg:hidden xl:block xl:max-w-32 xl:flex-none"
+        title={`${user.name} · ${d.roles[user.role]} · ${d.nav.account}`}
+        aria-label={`${user.name}, ${d.nav.account}`}
       >
         {user.name}
+      </Link>
+      {/* lg to xl: the name is hidden and there's no bottom bar -> icon only. */}
+      <span className="hidden lg:block xl:hidden">
+        <IconLink href={`/${lang}/account`} label={d.nav.account}>
+          <UserRound aria-hidden />
+        </IconLink>
       </span>
     </>
   );

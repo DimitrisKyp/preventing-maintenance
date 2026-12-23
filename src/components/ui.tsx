@@ -251,6 +251,19 @@ export function FormMessage({ message }: { message?: string }) {
   );
 }
 
+/** Success counterpart of FormMessage. role="status" is announced politely. */
+export function FormNotice({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p
+      role="status"
+      className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+    >
+      {message}
+    </p>
+  );
+}
+
 export function TableSkeleton() {
   return (
     <div aria-busy="true" className="animate-pulse space-y-3">
