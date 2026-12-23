@@ -12,6 +12,8 @@ import { closeDb, db } from "../src/db";
 import { equipment, services, type NewEquipment, type NewService } from "../src/db/schema";
 import { DEFAULT_SERVICE_TYPE } from "../src/lib/service-type";
 import { parseFlexibleDate } from "../src/lib/dates";
+import { formatModelName } from "../src/lib/text";
+import { UNASSIGNED_TECHNICIAN } from "../src/lib/validation";
 import { syncEquipmentIdSequence } from "../src/db/sequences";
 
 const file = process.argv[2];
@@ -47,14 +49,14 @@ async function main() {
     const status = cellText(row.getCell(6).value);
     eqRows.push({
       id,
-      model: cellText(row.getCell(2).value),
+      model: formatModelName(cellText(row.getCell(2).value)),
       customer: cellText(row.getCell(3).value),
       city: cellText(row.getCell(4).value),
       serialNumber: cellText(row.getCell(5).value),
       // Same rule as the VBA IsInactiveStatus: starts with "Ανενεργ".
       status: status.toLocaleUpperCase("el").startsWith("ΑΝΕΝΕΡΓ") ? "inactive" : "active",
       frequencyMonths: Number(cellText(row.getCell(7).value)) || 12,
-      technician: cellText(row.getCell(8).value),
+      technician: cellText(row.getCell(8).value) || UNASSIGNED_TECHNICIAN,
       serviceType: cellText(row.getCell(9).value) || DEFAULT_SERVICE_TYPE,
       notes: cellText(row.getCell(10).value),
     });

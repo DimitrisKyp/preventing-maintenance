@@ -41,6 +41,7 @@ npm run dev                         # http://localhost:3000
 | `npm run seed:demo [-- --reset]` | Fills the DB with **fictional** demo data (real models, invented clients/serials/technicians). Dates are relative to today, so the status mix always looks realistic |
 | `npm run import -- <file> [--reset]` | Imports sheets 1–2 of the workbook (`--reset` wipes equipment and services first) |
 | `npm run db:clear [-- --yes]` | Empties analysers, service records and the audit log, **keeps users**, restarts IDs at 1. Without `--yes` it is a dry run that prints the target database and row counts |
+| `npm run db:format-models [-- --yes]` | Rewrites existing model names in the stored format ("CAPILLARYS 2 FP" -> "Capillarys 2 Fp"). Without `--yes` it only prints the changes |
 | `npm run create-admin -- <user> "<name>"` | Creates or resets an admin (set `ADMIN_PASSWORD` to choose the password yourself) |
 
 > **Local database = one process at a time.** PGlite (the embedded Postgres) lets only one process open
@@ -86,7 +87,10 @@ a company tool, move to paid plans or the company's own servers: see
 `drizzle/`, and run `npm run db:migrate` against Supabase **before** deploying code that needs it.
 
 **Free-plan note:** Supabase pauses free projects after a period of inactivity (check their current
-terms). Restore it from the dashboard, or keep it active by using the app regularly.
+terms). To prevent that, a daily Vercel Cron job (in [`vercel.json`](vercel.json)) calls
+[`/api/keep-alive`](src/app/api/keep-alive/route.ts), which runs one small query. In Vercel, add an
+environment variable `CRON_SECRET` (any long random string) so only Vercel can call it. If the project
+is paused anyway, restore it from the Supabase dashboard.
 
 ## Install it on a phone
 
