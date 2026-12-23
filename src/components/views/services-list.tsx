@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchForm } from "@/components/list-tools";
+import { paginate, Pager, withPage } from "@/components/pager";
 import { EmptyRow, IconLink, PageHeader, rowLink, stretchedLink, Table, td, th } from "@/components/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatDate } from "@/lib/dates";
@@ -10,22 +11,32 @@ import type { ServiceRecord } from "@/lib/offline/snapshot";
 
 export function ServicesListView({
   d,
-  rows,
+  rows: allRows,
   q,
+  page: requestedPage = 1,
   href,
   canEdit = false,
   actions,
   formFields,
 }: {
   d: Dictionary;
+  /** Every matching row; only one page of them is rendered. */
   rows: ServiceRecord[];
   q: string;
+  /** 1-based; out-of-range values are clamped. */
+  page?: number;
   href: HrefFn;
   canEdit?: boolean;
   actions?: ReactNode;
   /** Extra hidden inputs for the search form. */
   formFields?: Record<string, string>;
 }) {
+  // Slicing HERE (not in the caller) keeps it identical online and offline.
+  // Online this is a Server Component, so only these rows reach the browser.
+  const page = paginate(allRows, requestedPage);
+  const rows = page.rows;
+  const pageHref = (n: number) => href(withPage("/services", q ? new URLSearchParams({ q }).toString() : "", n));
+
   return (
     <>
       <PageHeader
@@ -36,38 +47,38 @@ export function ServicesListView({
         <SearchForm q={q} t={d.common} hidden={formFields} />
       </div>
       <Table label={d.nav.services}>
-        <thead>
-          <tr>
-            <th className={th}>{d.equipment.model}</th>
-            <th className={th}>{d.equipment.serialNumber}</th>
-            <th className={th}>{d.equipment.customer}</th>
-            <th className={th}>{d.service.date}</th>
-            <th className={th}>{d.service.type}</th>
-            <th className={th}>{d.service.technician}</th>
-            <th className={th}>{d.service.notes}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" className={th}>{d.equipment.model}</th>
+            <th role="columnheader" className={th}>{d.equipment.serialNumber}</th>
+            <th role="columnheader" className={th}>{d.equipment.customer}</th>
+            <th role="columnheader" className={th}>{d.service.date}</th>
+            <th role="columnheader" className={th}>{d.service.type}</th>
+            <th role="columnheader" className={th}>{d.service.technician}</th>
+            <th role="columnheader" className={th}>{d.service.notes}</th>
             {canEdit && (
-              <th className={th}>
+              <th role="columnheader" className={th}>
                 <span className="sr-only">{d.common.actions}</span>
               </th>
             )}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((s) => (
-            <tr key={s.id} className={rowLink}>
-              <td data-m="title" className={td}>
+            <tr role="row" key={s.id} className={rowLink}>
+              <td role="cell" data-m="title" className={td}>
                 <Link href={href(`/equipment/${s.equipmentId}`)} className={stretchedLink}>
                   {s.model}
                 </Link>
               </td>
-              <td className={`${td} tabular-nums`}>{s.serialNumber}</td>
-              <td data-m="sub" data-shrink className={td}>{s.customer}</td>
-              <td data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(s.serviceDate)}</td>
-              <td className={td}>{s.serviceType}</td>
-              <td className={td}>{s.technician}</td>
-              <td className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
+              <td role="cell" className={`${td} tabular-nums`}>{s.serialNumber}</td>
+              <td role="cell" data-m="sub" data-shrink className={td}>{s.customer}</td>
+              <td role="cell" data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(s.serviceDate)}</td>
+              <td role="cell" className={td}>{s.serviceType}</td>
+              <td role="cell" className={td}>{s.technician}</td>
+              <td role="cell" className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
               {canEdit && (
-                <td data-m="actions" className={`${td} w-12 text-right`}>
+                <td role="cell" data-m="actions" className={`${td} w-12 text-right`}>
                   <IconLink href={href(`/services/${s.id}/edit`)} label={d.common.edit}>
                     <Pencil aria-hidden />
                   </IconLink>
@@ -78,9 +89,7 @@ export function ServicesListView({
           {rows.length === 0 && <EmptyRow colSpan={canEdit ? 8 : 7} text={d.common.noData} />}
         </tbody>
       </Table>
-      <p className="mt-2 text-sm text-neutral-500">
-        {rows.length} {d.common.rows}
-      </p>
+      <Pager d={d} page={page} pageHref={pageHref} />
     </>
   );
 }

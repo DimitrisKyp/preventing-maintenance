@@ -68,15 +68,16 @@ export function EquipmentDetailView({
   return (
     <>
       <PageHeader
+        back={
+          <IconLink href={href("/equipment")} label={d.nav.equipment} variant="secondary">
+            <ArrowLeft aria-hidden />
+          </IconLink>
+        }
         title={
-          <span className="flex items-center gap-3">
-            <IconLink href={href("/equipment")} label={d.nav.equipment} variant="secondary">
-              <ArrowLeft aria-hidden />
-            </IconLink>
-            <span>
-              <span className="text-neutral-400">#{item.id}</span> {item.model}
-            </span>
-          </span>
+          <>
+            {/* neutral-500: ~4.7:1 on white (neutral-400 was ~2.5:1, below WCAG's 3:1 for large text) */}
+            <span className="text-neutral-500">#{item.id}</span> {item.model}
+          </>
         }
         actions={actions}
       />
@@ -102,21 +103,21 @@ export function EquipmentDetailView({
         {historyActions}
       </div>
       <Table label={d.equipment.history}>
-        <thead>
-          <tr>
-            <th className={th}>{d.service.date}</th>
-            <th className={th}>{d.service.type}</th>
-            <th className={th}>{d.service.technician}</th>
-            <th className={th}>{d.service.notes}</th>
-            <th className={th}>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" className={th}>{d.service.date}</th>
+            <th role="columnheader" className={th}>{d.service.type}</th>
+            <th role="columnheader" className={th}>{d.service.technician}</th>
+            <th role="columnheader" className={th}>{d.service.notes}</th>
+            <th role="columnheader" className={th}>
               <span className="sr-only">{d.common.actions}</span>
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {history.map((s) => (
-            <tr key={s.id} className={editServiceHref ? rowLink : undefined}>
-              <td data-m="title" className={`${td} whitespace-nowrap`}>
+            <tr role="row" key={s.id} className={editServiceHref ? rowLink : undefined}>
+              <td role="cell" data-m="title" className={`${td} whitespace-nowrap`}>
                 {editServiceHref ? (
                   <Link href={editServiceHref(s.id)} className={stretchedLink}>
                     {formatDate(s.serviceDate)}
@@ -125,10 +126,10 @@ export function EquipmentDetailView({
                   formatDate(s.serviceDate)
                 )}
               </td>
-              <td data-m="sub" className={td}>{s.serviceType}</td>
-              <td data-m="sub" className={td}>{s.technician}</td>
-              <td data-m="block" className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
-              <td data-m="actions" className={`${td} w-12 text-right`}>
+              <td role="cell" data-m="sub" className={td}>{s.serviceType}</td>
+              <td role="cell" data-m="sub" className={td}>{s.technician}</td>
+              <td role="cell" data-m="block" className={`${td} whitespace-pre-wrap`}>{s.notes}</td>
+              <td role="cell" data-m="actions" className={`${td} w-12 text-right`}>
                 {/* Same target as the row link: a mouse shortcut only, hidden
                     from Tab and screen readers to avoid a duplicate stop. */}
                 {editServiceHref && (

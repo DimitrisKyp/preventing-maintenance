@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
+import { isForeignKeyViolation, isUniqueViolation } from "@/db/errors";
 import { equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
 import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
@@ -15,6 +16,7 @@ import {
   type FormState,
 } from "@/lib/forms";
 import { DEFAULT_SERVICE_TYPE } from "@/lib/service-type";
+import { SERVICE_DEDUPE_UNIQUE, withServiceKey } from "@/lib/record-keys";
 import { serviceSchema } from "@/lib/validation";
 import { getDictionary } from "@/i18n/dictionaries";
 
@@ -50,17 +52,33 @@ export async function saveService(
   // necessarily the person who did the service.
   if (!existingId) data.technician ||= user.name;
 
-  if (existingId) {
-    const [before] = await db.select().from(services).where(eq(services.id, existingId));
-    if (!before) return { message: d.errors.notFound, values };
-    await db.update(services).set(data).where(eq(services.id, existingId));
-    await audit(user, "update", "service", existingId, diff(before, data));
-  } else {
-    const [row] = await db
-      .insert(services)
-      .values({ ...data, createdBy: user.id })
-      .returning({ id: services.id });
-    await audit(user, "create", "service", row.id, data);
+  // Same analyser + date + type twice (e.g. a double-submitted form) is refused
+  // by the UNIQUE dedupe_key index; turn that into a field message.
+  const duplicate = { errors: { serviceDate: d.errors.serviceDuplicate }, values };
+
+  // Write + audit entry in one transaction: both are stored, or neither.
+  try {
+    if (existingId) {
+      const [before] = await db.select().from(services).where(eq(services.id, existingId));
+      if (!before) return { message: d.errors.notFound, values };
+      await db.transaction(async (tx) => {
+        await tx.update(services).set(withServiceKey(data)).where(eq(services.id, existingId));
+        await audit(user, "update", "service", existingId, diff(before, data), tx);
+      });
+    } else {
+      await db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(services)
+          .values({ ...withServiceKey(data), createdBy: user.id })
+          .returning({ id: services.id });
+        await audit(user, "create", "service", row.id, data, tx);
+      });
+    }
+  } catch (e) {
+    if (isUniqueViolation(e, SERVICE_DEDUPE_UNIQUE)) return duplicate;
+    // The analyser was deleted after the check above.
+    if (isForeignKeyViolation(e)) return { errors: { equipmentId: d.errors.notFound }, values };
+    throw e;
   }
 
   revalidatePath(`/${lang}`, "layout");
@@ -87,8 +105,10 @@ export async function deleteService(
 
   const [before] = await db.select().from(services).where(eq(services.id, id));
   if (!before) return { message: d.errors.notFound };
-  await db.delete(services).where(eq(services.id, id));
-  await audit(user, "delete", "service", id, before);
+  await db.transaction(async (tx) => {
+    await tx.delete(services).where(eq(services.id, id));
+    await audit(user, "delete", "service", id, { ...before, dedupeKey: undefined }, tx);
+  });
 
   revalidatePath(`/${lang}`, "layout");
   redirect(safeReturnTo(returnTo, lang, `/${lang}/services`));

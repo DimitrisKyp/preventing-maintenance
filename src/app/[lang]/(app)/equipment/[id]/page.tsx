@@ -11,6 +11,7 @@ import { getEquipment } from "@/lib/data/equipment";
 import { listServices } from "@/lib/data/services";
 import { todayISO } from "@/lib/dates";
 import { liveHref } from "@/lib/offline/routes";
+import { parseId } from "@/lib/ids";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 
@@ -27,8 +28,8 @@ async function EquipmentDetail({ params }: PageProps<"/[lang]/equipment/[id]">) 
   const lang = toLocale(rawLang);
   const user = await requireUser(lang);
   const d = getDictionary(lang);
-  const id = Number(rawId);
-  if (!Number.isInteger(id)) notFound();
+  const id = parseId(rawId);
+  if (id === null) notFound();
 
   const [item, history] = await Promise.all([
     getEquipment(id),

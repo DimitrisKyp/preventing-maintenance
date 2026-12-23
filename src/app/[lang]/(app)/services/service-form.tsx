@@ -3,11 +3,10 @@
 import { useActionState, useRef, useState } from "react";
 import { matchesQuery } from "@/lib/text";
 import { saveService } from "@/app/actions/services";
-import { SubmitButton, SuggestInput } from "@/components/client";
+import { SubmitButton, SuggestInput, useFields, useFormFocus } from "@/components/client";
 import {
   ButtonLink,
   Field,
-  fieldProps,
   FormMessage,
   inputClass,
 } from "@/components/ui";
@@ -56,6 +55,8 @@ export function ServiceForm({
   returnTo,
 }: Props) {
   const [state, action] = useActionState(saveService, undefined);
+  const focusRef = useFormFocus(state);
+  const { fieldProps, fieldId } = useFields();
   const typeRef = useRef<HTMLInputElement>(null);
   const t = d.service;
   const err = state?.errors ?? {};
@@ -95,7 +96,7 @@ export function ServiceForm({
   }
 
   return (
-    <form action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
+    <form ref={focusRef} action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
       <input type="hidden" name="returnTo" value={returnTo} />
       <input type="hidden" name="lang" value={lang} />
       {initial && <input type="hidden" name="recordId" value={initial.id} />}
@@ -104,7 +105,7 @@ export function ServiceForm({
       </div>
 
       <div className="sm:col-span-2">
-        <Field label={t.equipment} name="equipmentId" error={err.equipmentId}>
+        <Field label={t.equipment} name="equipmentId" id={fieldId("equipmentId")} error={err.equipmentId}>
           <input
             type="search"
             value={query}
@@ -134,17 +135,18 @@ export function ServiceForm({
           </select>
         </Field>
       </div>
-      <Field label={t.date} name="serviceDate" error={err.serviceDate}>
+      <Field label={t.date} name="serviceDate" id={fieldId("serviceDate")} error={err.serviceDate}>
         <input
           {...fieldProps("serviceDate", err.serviceDate)}
           type="date"
           required
-          max="2100-12-31"
+          min="2000-01-01"
+          max={today}
           defaultValue={v("serviceDate", today)}
           className={inputClass}
         />
       </Field>
-      <Field label={t.type} name="serviceType" error={err.serviceType} help={t.prefillHelp}>
+      <Field label={t.type} name="serviceType" id={fieldId("serviceType")} error={err.serviceType} help={t.prefillHelp}>
         <SuggestInput
           ref={typeRef}
           {...fieldProps("serviceType", err.serviceType, t.prefillHelp)}
@@ -152,7 +154,7 @@ export function ServiceForm({
           suggestions={serviceTypes}
         />
       </Field>
-      <Field label={t.technician} name="technician" error={err.technician} help={technicianHelp}>
+      <Field label={t.technician} name="technician" id={fieldId("technician")} error={err.technician} help={technicianHelp}>
         <input
           {...fieldProps("technician", err.technician, technicianHelp)}
           defaultValue={v("technician", defaultTechnician)}
@@ -160,7 +162,7 @@ export function ServiceForm({
         />
       </Field>
       <div className="sm:col-span-2">
-        <Field label={t.notes} name="notes" error={err.notes}>
+        <Field label={t.notes} name="notes" id={fieldId("notes")} error={err.notes}>
           <textarea {...fieldProps("notes", err.notes)} rows={3} defaultValue={v("notes")} className={inputClass} />
         </Field>
       </div>

@@ -19,6 +19,7 @@ const eq = (id: number, model: string, customer: string, status: Equipment["stat
   serviceType: "",
   notes: "",
   createdAt: new Date(0),
+  serialKey: null,
 });
 
 const rows = [

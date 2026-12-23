@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 import { closeDb, db } from "../src/db";
 import { auditLog, equipment } from "../src/db/schema";
 import { formatModelName } from "../src/lib/text";
+import { equipmentSerialKey } from "../src/lib/record-keys";
 
 const confirmed = process.argv.includes("--yes");
 
@@ -30,7 +31,9 @@ function fixGreekLookalikes(name: string): string {
 }
 
 async function main() {
-  const rows = await db.select({ id: equipment.id, model: equipment.model }).from(equipment);
+  const rows = await db
+    .select({ id: equipment.id, model: equipment.model, serialNumber: equipment.serialNumber, customer: equipment.customer })
+    .from(equipment);
   const changes = rows
     .map((r) => ({ ...r, next: formatModelName(fixGreekLookalikes(r.model)) }))
     .filter((r) => r.next !== r.model);
@@ -45,7 +48,9 @@ async function main() {
 
   await db.transaction(async (tx) => {
     for (const c of changes) {
-      await tx.update(equipment).set({ model: c.next }).where(eq(equipment.id, c.id));
+      // The model is part of the duplicate-guard key, so recompute it too.
+      const serialKey = equipmentSerialKey({ ...c, model: c.next });
+      await tx.update(equipment).set({ model: c.next, serialKey }).where(eq(equipment.id, c.id));
       await tx.insert(auditLog).values({
         userId: null,
         userName: "script: format-models",

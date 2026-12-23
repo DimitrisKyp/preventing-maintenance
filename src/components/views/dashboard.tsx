@@ -73,31 +73,31 @@ export function DashboardView({
           </div>
           <table className="w-full text-sm">
             <caption className="sr-only">{d.dashboard.byStatus}</caption>
-            <thead>
-              <tr className="text-left text-neutral-600">
-                <th className="py-1 font-medium">{d.upcoming.status}</th>
-                <th className="py-1 text-right font-medium">{d.dashboard.count}</th>
-                <th className="py-1 text-right font-medium">{d.dashboard.percent}</th>
+            <thead role="rowgroup">
+              <tr role="row" className="text-left text-neutral-600">
+                <th role="columnheader" className="py-1 font-medium">{d.upcoming.status}</th>
+                <th role="columnheader" className="py-1 text-right font-medium">{d.dashboard.count}</th>
+                <th role="columnheader" className="py-1 text-right font-medium">{d.dashboard.percent}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {SERVICE_STATUSES.map((s) => (
-                <tr key={s} className={`${rowLink} border-t border-neutral-100`}>
-                  <td className="py-2">
+                <tr role="row" key={s} className={`${rowLink} border-t border-neutral-100`}>
+                  <td role="cell" className="py-2">
                     <Link href={href(`/upcoming?status=${s}`)} className={stretchedLink}>
                       <StatusBadge status={s} label={d.upcoming.statuses[s]} />
                     </Link>
                   </td>
-                  <td className="py-2 text-right tabular-nums">{counts[s]}</td>
-                  <td className="py-2 text-right tabular-nums text-neutral-600">
+                  <td role="cell" className="py-2 text-right tabular-nums">{counts[s]}</td>
+                  <td role="cell" className="py-2 text-right tabular-nums text-neutral-600">
                     {pct(counts[s])}
                   </td>
                 </tr>
               ))}
-              <tr className="border-t border-neutral-200 font-semibold">
-                <td className="py-2">{d.dashboard.total}</td>
-                <td className="py-2 text-right tabular-nums">{activeTotal}</td>
-                <td className="py-2 text-right tabular-nums">{activeTotal ? "100%" : "0%"}</td>
+              <tr role="row" className="border-t border-neutral-200 font-semibold">
+                <td role="cell" className="py-2">{d.dashboard.total}</td>
+                <td role="cell" className="py-2 text-right tabular-nums">{activeTotal}</td>
+                <td role="cell" className="py-2 text-right tabular-nums">{activeTotal ? "100%" : "0%"}</td>
               </tr>
             </tbody>
           </table>
@@ -106,16 +106,16 @@ export function DashboardView({
         <Card title={d.dashboard.byModel}>
           <table className="w-full text-sm">
             <caption className="sr-only">{d.dashboard.byModel}</caption>
-            <thead>
-              <tr className="text-left text-neutral-600">
-                <th className="py-1 font-medium">{d.dashboard.model}</th>
-                <th className="py-1 text-right font-medium">{d.dashboard.count}</th>
+            <thead role="rowgroup">
+              <tr role="row" className="text-left text-neutral-600">
+                <th role="columnheader" className="py-1 font-medium">{d.dashboard.model}</th>
+                <th role="columnheader" className="py-1 text-right font-medium">{d.dashboard.count}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {stats.byModel.map((m) => (
-                <tr key={m.model} className={`${rowLink} border-t border-neutral-100`}>
-                  <td className="py-2">
+                <tr role="row" key={m.model} className={`${rowLink} border-t border-neutral-100`}>
+                  <td role="cell" className="py-2">
                     <Link
                       href={href(`/equipment?model=${encodeURIComponent(m.model)}`)}
                       className={stretchedLink}
@@ -123,12 +123,12 @@ export function DashboardView({
                       {m.model}
                     </Link>
                   </td>
-                  <td className="py-2 text-right tabular-nums">{m.count}</td>
+                  <td role="cell" className="py-2 text-right tabular-nums">{m.count}</td>
                 </tr>
               ))}
-              <tr className="border-t border-neutral-200 font-semibold">
-                <td className="py-2">{d.dashboard.total}</td>
-                <td className="py-2 text-right tabular-nums">{stats.total}</td>
+              <tr role="row" className="border-t border-neutral-200 font-semibold">
+                <td role="cell" className="py-2">{d.dashboard.total}</td>
+                <td role="cell" className="py-2 text-right tabular-nums">{stats.total}</td>
               </tr>
             </tbody>
           </table>
@@ -144,34 +144,34 @@ export function DashboardView({
           </Link>
         </div>
         <Table label={d.dashboard.nextUp}>
-          <thead>
-            <tr>
-              <th className={th}>{d.equipment.model}</th>
-              <th className={th}>{d.equipment.customer}</th>
-              <th className={th}>{d.upcoming.nextService}</th>
-              <th className={`${th} text-right`}>{d.upcoming.days}</th>
-              <th className={th}>{d.upcoming.status}</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" className={th}>{d.equipment.model}</th>
+              <th role="columnheader" className={th}>{d.equipment.customer}</th>
+              <th role="columnheader" className={th}>{d.upcoming.nextService}</th>
+              <th role="columnheader" className={`${th} text-right`}>{d.upcoming.days}</th>
+              <th role="columnheader" className={th}>{d.upcoming.status}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {attention.slice(0, 8).map((r) => (
-              <tr key={r.equipment.id} className={rowLink}>
-                <td data-m="title" className={td}>
+              <tr role="row" key={r.equipment.id} className={rowLink}>
+                <td role="cell" data-m="title" className={td}>
                   <Link className={stretchedLink} href={href(`/equipment/${r.equipment.id}`)}>
                     {r.equipment.model}
                   </Link>
                 </td>
-                <td data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
-                <td data-m="sub" className={td}>{formatDate(r.nextService)}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.daysLeft}</td>
-                <td data-m="side" className={td}>
+                <td role="cell" data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
+                <td role="cell" data-m="sub" className={td}>{formatDate(r.nextService)}</td>
+                <td role="cell" className={`${td} text-right tabular-nums`}>{r.daysLeft}</td>
+                <td role="cell" data-m="side" className={td}>
                   <StatusBadge status={r.status} label={d.upcoming.statuses[r.status]} />
                 </td>
               </tr>
             ))}
             {attention.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-neutral-500">
+              <tr role="row">
+                <td role="cell" colSpan={5} className="px-3 py-6 text-center text-neutral-500">
                   {d.common.noData}
                 </td>
               </tr>

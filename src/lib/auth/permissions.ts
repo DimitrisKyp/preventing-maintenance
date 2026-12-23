@@ -15,6 +15,9 @@ const POLICY: Record<Role, Partial<Record<Resource, readonly Action[]>>> = {
   admin: { equipment: ALL, service: ALL, user: ALL, audit: ["read"] },
   tech: {
     equipment: ["read", "create", "update"], // deleting analysers: admin only
+    // Deliberate (decided 2026-12-23): a tech may edit/delete ANY service,
+    // not only ones they created; techs cover for each other. Every change
+    // is in the audit log. See the ABAC note on can() to restrict it.
     service: ALL,
   },
   viewer: { equipment: ["read"], service: ["read"] },

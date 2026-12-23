@@ -34,7 +34,7 @@ export async function login(
     ? await db.select().from(users).where(eq(users.username, username))
     : [];
 
-  if (!user || !user.active) {
+  if (!user || (!user.active && !user.pending)) {
     await fakeVerify(password); // same timing whether or not the user exists
     return { message: d.auth.invalid, values: { username } };
   }
@@ -44,6 +44,8 @@ export async function login(
   }
 
   await clearLoginAttempts(username, ip);
+  // Only someone who knows the password learns the account is pending.
+  if (user.pending) return { message: d.auth.pendingApproval, values: { username } };
   await createSession(user.id);
   await audit(user, "login", "user", user.id);
   redirect(`/${lang}`);

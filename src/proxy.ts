@@ -18,10 +18,13 @@ export function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const isLoginPage = pathname === `/${firstSegment}/login`;
+  // Pages for people who aren't signed in (yet).
+  const rest = pathname.slice(firstSegment.length + 1);
+  const isPublicPage =
+    rest === "/login" || rest === "/signup" || rest === "/forgot-password" || rest.startsWith("/reset/");
 
   // 2) Optimistic check: no cookie at all -> straight to the login page.
-  if (!token && !isLoginPage) {
+  if (!token && !isPublicPage) {
     return NextResponse.redirect(new URL(`/${firstSegment}/login`, request.url));
   }
 

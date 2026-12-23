@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { EQUIPMENT_STATUSES } from "../lib/equipment-status";
 
@@ -44,7 +45,25 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: roleEnum("role").notNull().default("viewer"),
   active: boolean("active").notNull().default(true),
+  // Self sign-up waiting for an admin. Kept in this table (not a separate
+  // one) so the UNIQUE username constraint also covers pending names.
+  // Pending rows are always inactive, so every `active` check still holds.
+  pending: boolean("pending").notNull().default(false),
   createdAt: createdAt(),
+}).enableRLS();
+
+// "Forgot password" flow, at most one row per user:
+// 1. the user asks -> row with requestedAt (the admin sees it)
+// 2. the admin creates a link -> tokenHash + expiresAt are filled in
+// 3. the user opens the link -> row deleted (single use)
+// As with sessions, only sha256(token) is stored.
+export const passwordResets = pgTable("password_resets", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }),
+  tokenHash: text("token_hash").unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
 }).enableRLS();
 
 // Database sessions: the browser holds a random token, we store only its
@@ -72,19 +91,30 @@ export const loginAttempts = pgTable("login_attempts", {
 // Sheet "Εξοπλισμός". `id` is the human "ID Αναλυτή" from the Excel file.
 // "BY DEFAULT" (not "ALWAYS") so we can also insert a chosen ID; see
 // src/db/sequences.ts for keeping the counter in sync afterwards.
-export const equipment = pgTable("equipment", {
-  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-  model: text("model").notNull(),
-  customer: text("customer").notNull(),
-  city: text("city").notNull().default(""),
-  serialNumber: text("serial_number").notNull().default(""),
-  status: equipmentStatusEnum("status").notNull().default("active"),
-  frequencyMonths: integer("frequency_months").notNull().default(12),
-  technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
-  serviceType: text("service_type").notNull().default(""), // default type
-  notes: text("notes").notNull().default(""),
-  createdAt: createdAt(),
-}).enableRLS();
+export const equipment = pgTable(
+  "equipment",
+  {
+    id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+    model: text("model").notNull(),
+    customer: text("customer").notNull(),
+    city: text("city").notNull().default(""),
+    serialNumber: text("serial_number").notNull().default(""),
+    status: equipmentStatusEnum("status").notNull().default("active"),
+    frequencyMonths: integer("frequency_months").notNull().default(12),
+    technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
+    serviceType: text("service_type").notNull().default(""), // default type
+    notes: text("notes").notNull().default(""),
+    // Duplicate guard: normalized "model|S/N" (case- and accent-insensitive),
+    // computed in the app by equipmentSerialKey() (src/lib/record-keys.ts)
+    // because the Greek-aware normalization lives in JS. UNIQUE, so two saves
+    // or imports racing each other can't both add the same analyser.
+    // NULL (no S/N, or written by code older than this column) is never a
+    // conflict: Postgres treats NULLs as distinct in a unique index.
+    serialKey: text("serial_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("equipment_serial_key_unique").on(t.serialKey)],
+).enableRLS();
 
 // Sheet "Ιστορικό Service". Model / S/N / customer are NOT copied here like in
 // Excel: they're joined from `equipment` when needed (no duplicated data).
@@ -106,9 +136,19 @@ export const services = pgTable(
     createdBy: integer("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Duplicate guard: "analyser|date|normalized type", from serviceDedupeKey()
+    // (src/lib/record-keys.ts). Same idea as equipment.serial_key.
+    dedupeKey: text("dedupe_key"),
     createdAt: createdAt(),
   },
-  (t) => [index("services_equipment_idx").on(t.equipmentId, t.serviceDate)],
+  (t) => [
+    index("services_equipment_idx").on(t.equipmentId, t.serviceDate),
+    // Postgres indexes the referenced side of a foreign key (users.id), not
+    // this side. Without it, deleting a user scans every service to find the
+    // rows to set to NULL.
+    index("services_created_by_idx").on(t.createdBy),
+    uniqueIndex("services_dedupe_key_unique").on(t.dedupeKey),
+  ],
 ).enableRLS();
 
 export const auditLog = pgTable(
@@ -126,14 +166,18 @@ export const auditLog = pgTable(
     details: jsonb("details").$type<Record<string, unknown>>(),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_created_idx").on(t.createdAt)],
+  (t) => [
+    index("audit_created_idx").on(t.createdAt),
+    // Same reason as services_created_by_idx: the audit log only grows.
+    index("audit_user_idx").on(t.userId),
+  ],
 ).enableRLS();
 
 // Inferred row types — use these everywhere instead of hand-written interfaces.
 export type User = typeof users.$inferSelect;
 export type Equipment = typeof equipment.$inferSelect;
-/** What the views need; `createdAt` (a Date) wouldn't survive JSON. */
-export type EquipmentRecord = Omit<Equipment, "createdAt">;
+/** What the views need; `createdAt` (a Date) wouldn't survive JSON, `serialKey` is internal. */
+export type EquipmentRecord = Omit<Equipment, "createdAt" | "serialKey">;
 export type NewEquipment = typeof equipment.$inferInsert;
 export type Service = typeof services.$inferSelect;
 export type NewService = typeof services.$inferInsert;

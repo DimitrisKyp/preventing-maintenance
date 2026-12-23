@@ -15,10 +15,19 @@ export async function createSession(userId: number): Promise<void> {
   // 32 bytes of CSPRNG output = 256 bits: impossible to guess.
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
+  const store = await cookies();
 
-  await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt });
+  // This browser may still hold another session (e.g. user A, then user B
+  // signs in without logging out). The new cookie replaces the old one, so
+  // remove the old row too: otherwise it stays valid in the DB until it
+  // expires, and anyone who copied that cookie could still use it.
+  const previous = store.get(SESSION_COOKIE)?.value;
+  await db.transaction(async (tx) => {
+    if (previous) await tx.delete(sessions).where(eq(sessions.id, hashToken(previous)));
+    await tx.insert(sessions).values({ id: hashToken(token), userId, expiresAt });
+  });
 
-  (await cookies()).set(SESSION_COOKIE, token, {
+  store.set(SESSION_COOKIE, token, {
     httpOnly: true, // not readable from JS -> XSS can't steal it
     secure: process.env.NODE_ENV === "production", // HTTPS only in prod
     sameSite: "lax", // not sent on cross-site POSTs -> CSRF protection

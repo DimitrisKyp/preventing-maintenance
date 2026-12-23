@@ -78,35 +78,35 @@ export function UpcomingView({
       </div>
 
       <Table label={`${d.nav.upcoming} — ${formatDate(today)}`}>
-        <thead>
-          <tr>
-            <th className={th}>{d.equipment.id}</th>
-            <th className={th}>{d.equipment.model}</th>
-            <th className={th}>{d.equipment.customer}</th>
-            <th className={th}>{d.equipment.city}</th>
-            <th className={th}>{d.equipment.serialNumber}</th>
-            <th className={th}>{d.upcoming.lastService}</th>
-            <th className={th}>{d.upcoming.nextService}</th>
-            <th className={`${th} text-right`}>{d.upcoming.days}</th>
-            <th className={th}>{d.upcoming.status}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" className={th}>{d.equipment.id}</th>
+            <th role="columnheader" className={th}>{d.equipment.model}</th>
+            <th role="columnheader" className={th}>{d.equipment.customer}</th>
+            <th role="columnheader" className={th}>{d.equipment.city}</th>
+            <th role="columnheader" className={th}>{d.equipment.serialNumber}</th>
+            <th role="columnheader" className={th}>{d.upcoming.lastService}</th>
+            <th role="columnheader" className={th}>{d.upcoming.nextService}</th>
+            <th role="columnheader" className={`${th} text-right`}>{d.upcoming.days}</th>
+            <th role="columnheader" className={th}>{d.upcoming.status}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr key={r.equipment.id} className={rowLink}>
-              <td className={`${td} tabular-nums text-neutral-500`}>{r.equipment.id}</td>
-              <td data-m="title" className={td}>
+            <tr role="row" key={r.equipment.id} className={rowLink}>
+              <td role="cell" className={`${td} tabular-nums text-neutral-500`}>{r.equipment.id}</td>
+              <td role="cell" data-m="title" className={td}>
                 <Link href={href(`/equipment/${r.equipment.id}`)} className={stretchedLink}>
                   {r.equipment.model}
                 </Link>
               </td>
-              <td data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
-              <td className={td}>{r.equipment.city}</td>
-              <td className={`${td} tabular-nums`}>{r.equipment.serialNumber}</td>
-              <td className={`${td} whitespace-nowrap`}>{formatDate(r.lastService)}</td>
-              <td data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(r.nextService)}</td>
-              <td className={`${td} text-right tabular-nums`}>{r.daysLeft ?? "—"}</td>
-              <td data-m="side" className={td}>
+              <td role="cell" data-m="sub" data-shrink className={td}>{r.equipment.customer}</td>
+              <td role="cell" className={td}>{r.equipment.city}</td>
+              <td role="cell" className={`${td} tabular-nums`}>{r.equipment.serialNumber}</td>
+              <td role="cell" className={`${td} whitespace-nowrap`}>{formatDate(r.lastService)}</td>
+              <td role="cell" data-m="sub" className={`${td} whitespace-nowrap`}>{formatDate(r.nextService)}</td>
+              <td role="cell" className={`${td} text-right tabular-nums`}>{r.daysLeft ?? "—"}</td>
+              <td role="cell" data-m="side" className={td}>
                 <StatusBadge status={r.status} label={d.upcoming.statuses[r.status]} />
               </td>
             </tr>

@@ -16,6 +16,7 @@ import { addMonths, todayISO, type ISODate } from "../src/lib/dates";
 import { formatModelName } from "../src/lib/text";
 import type { ServiceStatus } from "../src/lib/maintenance";
 import { syncEquipmentIdSequence } from "../src/db/sequences";
+import { withEquipmentKey, withServiceKey } from "../src/lib/record-keys";
 
 const reset = process.argv.includes("--reset");
 
@@ -145,8 +146,8 @@ async function main() {
       await tx.delete(services);
       await tx.delete(equipment);
     }
-    await tx.insert(equipment).values(eqRows);
-    await tx.insert(services).values(svcRows);
+    await tx.insert(equipment).values(eqRows.map(withEquipmentKey));
+    await tx.insert(services).values(svcRows.map(withServiceKey));
     await syncEquipmentIdSequence(tx);
   });
 

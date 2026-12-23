@@ -6,6 +6,7 @@ import { PageHeader, TableSkeleton } from "@/components/ui";
 import { requireUser } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { getUser } from "@/lib/data/admin";
+import { parseId } from "@/lib/ids";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { UserForm } from "../user-form";
@@ -23,7 +24,8 @@ async function EditUser({ params }: PageProps<"/[lang]/users/[id]">) {
   const lang = toLocale(rawLang);
   const me = await requireUser(lang);
   if (!can(me, "update", "user")) redirect(`/${lang}`);
-  const target = await getUser(Number(id));
+  const targetId = parseId(id);
+  const target = targetId === null ? null : await getUser(targetId);
   if (!target) notFound();
   const d = getDictionary(lang);
 
