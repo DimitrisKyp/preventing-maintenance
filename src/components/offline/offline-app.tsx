@@ -155,6 +155,7 @@ function OfflineContent({ lang, d, snapshot }: Props & { snapshot: OfflineSnapsh
           d={d}
           equipment={snapshot.equipment}
           filters={parseEquipmentFilters((key) => params.get(key))}
+          page={Number(params.get("page")) || 1}
           href={href}
           formFields={{ view: "equipment" }}
         />

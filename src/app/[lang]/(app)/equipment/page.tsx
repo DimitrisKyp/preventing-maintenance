@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { Suspense } from "react";
 import { ImportDialog } from "@/components/import-dialog";
-import { ExportLink } from "@/components/list-tools";
+import { ExportLink, firstParam } from "@/components/list-tools";
 import { ButtonLink, TableSkeleton } from "@/components/ui";
 import { EquipmentListView } from "@/components/views/equipment-list";
 import { requireUser } from "@/lib/auth/dal";
@@ -32,6 +32,7 @@ async function EquipmentList({ params, searchParams }: PageProps<"/[lang]/equipm
       d={d}
       equipment={await listEquipment()}
       filters={filters}
+      page={Number(firstParam(sp.page)) || 1}
       href={liveHref(lang)}
       actions={
         <>

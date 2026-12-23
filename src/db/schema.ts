@@ -143,6 +143,10 @@ export const services = pgTable(
   },
   (t) => [
     index("services_equipment_idx").on(t.equipmentId, t.serviceDate),
+    // Postgres indexes the referenced side of a foreign key (users.id), not
+    // this side. Without it, deleting a user scans every service to find the
+    // rows to set to NULL.
+    index("services_created_by_idx").on(t.createdBy),
     uniqueIndex("services_dedupe_key_unique").on(t.dedupeKey),
   ],
 ).enableRLS();
@@ -162,7 +166,11 @@ export const auditLog = pgTable(
     details: jsonb("details").$type<Record<string, unknown>>(),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_created_idx").on(t.createdAt)],
+  (t) => [
+    index("audit_created_idx").on(t.createdAt),
+    // Same reason as services_created_by_idx: the audit log only grows.
+    index("audit_user_idx").on(t.userId),
+  ],
 ).enableRLS();
 
 // Inferred row types — use these everywhere instead of hand-written interfaces.

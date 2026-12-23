@@ -1,16 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EquipmentFilterBar } from "@/components/equipment-filter-bar";
+import { paginate, Pager, withPage } from "@/components/pager";
 import { EmptyRow, PageHeader, rowLink, stretchedLink, Table, td, th } from "@/components/ui";
 import type { EquipmentRecord } from "@/db/schema";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { filterEquipment, filterOptions, type EquipmentFilters } from "@/lib/equipment-filters";
+import { filterEquipment, filterOptions, filtersToQuery, type EquipmentFilters } from "@/lib/equipment-filters";
 import type { HrefFn } from "@/lib/offline/routes";
 
 export function EquipmentListView({
   d,
   equipment: all,
   filters,
+  page: requestedPage = 1,
   href,
   actions,
   formFields,
@@ -18,12 +20,17 @@ export function EquipmentListView({
   d: Dictionary;
   equipment: EquipmentRecord[];
   filters: EquipmentFilters;
+  /** 1-based; out-of-range values are clamped. */
+  page?: number;
   href: HrefFn;
   actions?: ReactNode;
   /** Extra hidden inputs for the filter form. */
   formFields?: Record<string, string>;
 }) {
-  const rows = filterEquipment(all, filters);
+  const matching = filterEquipment(all, filters);
+  // Same as the services list: slice inside the view, online and offline alike.
+  const page = paginate(matching, requestedPage);
+  const rows = page.rows;
 
   return (
     <>
@@ -77,9 +84,12 @@ export function EquipmentListView({
           {rows.length === 0 && <EmptyRow colSpan={9} text={d.common.noData} />}
         </tbody>
       </Table>
-      <p className="mt-2 text-sm text-neutral-500">
-        {rows.length === all.length ? rows.length : `${rows.length} / ${all.length}`} {d.common.rows}
-      </p>
+      <Pager
+        d={d}
+        page={page}
+        pageHref={(n) => href(withPage("/equipment", filtersToQuery(filters), n))}
+        rowsLabel={`${matching.length === all.length ? matching.length : `${matching.length} / ${all.length}`} ${d.common.rows}`}
+      />
     </>
   );
 }

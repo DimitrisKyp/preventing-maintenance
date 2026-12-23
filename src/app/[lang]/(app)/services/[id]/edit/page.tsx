@@ -31,8 +31,15 @@ async function EditService({ params, searchParams }: PageProps<"/[lang]/services
   const d = getDictionary(lang);
 
   const serviceId = parseId(id);
-  const service = serviceId === null ? null : await getService(serviceId);
+  if (serviceId === null) notFound();
+  // The service types don't depend on the service, so fetch them in parallel.
+  // The equipment options do (they need its equipmentId), so they come after.
+  const [service, serviceTypes] = await Promise.all([
+    getService(serviceId),
+    listServiceTypes(),
+  ]);
   if (!service) notFound();
+  const options = await getEquipmentOptions(service.equipmentId);
   const returnTo = safeReturnTo(
     firstParam((await searchParams).returnTo),
     lang,
@@ -57,8 +64,8 @@ async function EditService({ params, searchParams }: PageProps<"/[lang]/services
       <ServiceForm
         lang={lang}
         d={d}
-        options={await getEquipmentOptions(service.equipmentId)}
-        serviceTypes={await listServiceTypes()}
+        options={options}
+        serviceTypes={serviceTypes}
         initial={service}
         today={todayISO()}
         returnTo={returnTo}

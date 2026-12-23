@@ -1,15 +1,13 @@
-import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchForm } from "@/components/list-tools";
-import { buttonStyles, EmptyRow, IconLink, PageHeader, rowLink, stretchedLink, Table, td, th } from "@/components/ui";
+import { paginate, Pager, withPage } from "@/components/pager";
+import { EmptyRow, IconLink, PageHeader, rowLink, stretchedLink, Table, td, th } from "@/components/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatDate } from "@/lib/dates";
 import type { HrefFn } from "@/lib/offline/routes";
 import type { ServiceRecord } from "@/lib/offline/snapshot";
-
-/** Rows per page: the history grows every year, a phone shouldn't render it all. */
-export const SERVICES_PAGE_SIZE = 100;
 
 export function ServicesListView({
   d,
@@ -35,15 +33,9 @@ export function ServicesListView({
 }) {
   // Slicing HERE (not in the caller) keeps it identical online and offline.
   // Online this is a Server Component, so only these rows reach the browser.
-  const pages = Math.max(1, Math.ceil(allRows.length / SERVICES_PAGE_SIZE));
-  const page = Math.min(Math.max(1, Math.floor(requestedPage) || 1), pages);
-  const rows = allRows.slice((page - 1) * SERVICES_PAGE_SIZE, page * SERVICES_PAGE_SIZE);
-  const pageHref = (n: number) => {
-    const params = new URLSearchParams(q ? { q } : {});
-    if (n > 1) params.set("page", String(n));
-    const query = params.toString();
-    return href(`/services${query ? `?${query}` : ""}`);
-  };
+  const page = paginate(allRows, requestedPage);
+  const rows = page.rows;
+  const pageHref = (n: number) => href(withPage("/services", q ? new URLSearchParams({ q }).toString() : "", n));
 
   return (
     <>
@@ -97,35 +89,7 @@ export function ServicesListView({
           {rows.length === 0 && <EmptyRow colSpan={canEdit ? 8 : 7} text={d.common.noData} />}
         </tbody>
       </Table>
-      {pages > 1 ? (
-        <nav aria-label={d.common.pagination} className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-neutral-500">
-            {d.common.range
-              .replace("{from}", String((page - 1) * SERVICES_PAGE_SIZE + 1))
-              .replace("{to}", String((page - 1) * SERVICES_PAGE_SIZE + rows.length))
-              .replace("{total}", String(allRows.length))}
-          </p>
-          <div className="flex gap-2">
-            {/* A missing link (not a disabled one) at either end: nothing to focus that does nothing. */}
-            {page > 1 && (
-              <Link href={pageHref(page - 1)} rel="prev" className={buttonStyles.secondary}>
-                <ChevronLeft aria-hidden />
-                {d.common.previous}
-              </Link>
-            )}
-            {page < pages && (
-              <Link href={pageHref(page + 1)} rel="next" className={buttonStyles.secondary}>
-                {d.common.next}
-                <ChevronRight aria-hidden />
-              </Link>
-            )}
-          </div>
-        </nav>
-      ) : (
-        <p className="mt-2 text-sm text-neutral-500">
-          {allRows.length} {d.common.rows}
-        </p>
-      )}
+      <Pager d={d} page={page} pageHref={pageHref} />
     </>
   );
 }

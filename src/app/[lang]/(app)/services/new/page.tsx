@@ -29,6 +29,11 @@ async function NewService({ params, searchParams }: PageProps<"/[lang]/services/
   const sp = await searchParams;
   const equipmentId = parseId(firstParam(sp.equipmentId)) ?? undefined;
   const returnTo = safeReturnTo(firstParam(sp.returnTo), lang, `/${lang}/services`);
+  // Independent queries: start both, then wait once (one round trip, not two).
+  const [options, serviceTypes] = await Promise.all([
+    getEquipmentOptions(equipmentId),
+    listServiceTypes(),
+  ]);
 
   return (
     <>
@@ -36,8 +41,8 @@ async function NewService({ params, searchParams }: PageProps<"/[lang]/services/
       <ServiceForm
         lang={lang}
         d={d}
-        options={await getEquipmentOptions(equipmentId)}
-        serviceTypes={await listServiceTypes()}
+        options={options}
+        serviceTypes={serviceTypes}
         defaultEquipmentId={equipmentId}
         defaultTechnician={user.name}
         today={todayISO()}
