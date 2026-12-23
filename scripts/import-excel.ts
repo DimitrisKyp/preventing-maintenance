@@ -15,6 +15,7 @@ import { parseFlexibleDate } from "../src/lib/dates";
 import { formatModelName } from "../src/lib/text";
 import { UNASSIGNED_TECHNICIAN } from "../src/lib/validation";
 import { syncEquipmentIdSequence } from "../src/db/sequences";
+import { withEquipmentKey, withServiceKey } from "../src/lib/record-keys";
 
 const file = process.argv[2];
 const reset = process.argv.includes("--reset");
@@ -92,13 +93,14 @@ async function main() {
       await tx.delete(services);
       await tx.delete(equipment);
     }
-    for (const e of eqRows) {
+    for (const row of eqRows) {
+      const e = withEquipmentKey(row); // duplicate-guard key (see record-keys.ts)
       await tx
         .insert(equipment)
         .values(e)
         .onConflictDoUpdate({ target: equipment.id, set: { ...e, id: undefined } });
     }
-    if (svcRows.length) await tx.insert(services).values(svcRows);
+    if (svcRows.length) await tx.insert(services).values(svcRows.map(withServiceKey));
     await syncEquipmentIdSequence(tx);
   });
   await closeDb();

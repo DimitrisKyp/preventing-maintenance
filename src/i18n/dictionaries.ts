@@ -261,6 +261,7 @@ const el = {
     tooLong: "Πολύ μεγάλο κείμενο (έως {n} χαρακτήρες).",
     idTooLarge: "Το ID πρέπει να είναι από 1 έως {n}.",
     dateOutOfRange: "Η ημερομηνία πρέπει να είναι από 2000 έως σήμερα (όχι μελλοντική).",
+    serviceDuplicate: "Υπάρχει ήδη service του ίδιου τύπου για αυτόν τον αναλυτή σε αυτή την ημερομηνία.",
   },
 };
 
@@ -521,6 +522,7 @@ const en: Dictionary = {
     tooLong: "Too long (up to {n} characters).",
     idTooLarge: "The ID must be between 1 and {n}.",
     dateOutOfRange: "The date must be between 2000 and today (not in the future).",
+    serviceDuplicate: "This analyser already has a service of the same type on this date.",
   },
 };
 

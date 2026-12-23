@@ -80,6 +80,7 @@ describe("buildUpcoming", () => {
     serviceType: "",
     notes: "",
     createdAt: new Date(),
+    serialKey: null,
   });
 
   it("excludes inactive, sorts by next date, puts 'never' last", () => {

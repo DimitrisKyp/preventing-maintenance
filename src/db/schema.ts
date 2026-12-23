@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { EQUIPMENT_STATUSES } from "../lib/equipment-status";
 
@@ -90,19 +91,30 @@ export const loginAttempts = pgTable("login_attempts", {
 // Sheet "Εξοπλισμός". `id` is the human "ID Αναλυτή" from the Excel file.
 // "BY DEFAULT" (not "ALWAYS") so we can also insert a chosen ID; see
 // src/db/sequences.ts for keeping the counter in sync afterwards.
-export const equipment = pgTable("equipment", {
-  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-  model: text("model").notNull(),
-  customer: text("customer").notNull(),
-  city: text("city").notNull().default(""),
-  serialNumber: text("serial_number").notNull().default(""),
-  status: equipmentStatusEnum("status").notNull().default("active"),
-  frequencyMonths: integer("frequency_months").notNull().default(12),
-  technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
-  serviceType: text("service_type").notNull().default(""), // default type
-  notes: text("notes").notNull().default(""),
-  createdAt: createdAt(),
-}).enableRLS();
+export const equipment = pgTable(
+  "equipment",
+  {
+    id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+    model: text("model").notNull(),
+    customer: text("customer").notNull(),
+    city: text("city").notNull().default(""),
+    serialNumber: text("serial_number").notNull().default(""),
+    status: equipmentStatusEnum("status").notNull().default("active"),
+    frequencyMonths: integer("frequency_months").notNull().default(12),
+    technician: text("technician").notNull().default(""), // who INSTALLED it (not who services it)
+    serviceType: text("service_type").notNull().default(""), // default type
+    notes: text("notes").notNull().default(""),
+    // Duplicate guard: normalized "model|S/N" (case- and accent-insensitive),
+    // computed in the app by equipmentSerialKey() (src/lib/record-keys.ts)
+    // because the Greek-aware normalization lives in JS. UNIQUE, so two saves
+    // or imports racing each other can't both add the same analyser.
+    // NULL (no S/N, or written by code older than this column) is never a
+    // conflict: Postgres treats NULLs as distinct in a unique index.
+    serialKey: text("serial_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("equipment_serial_key_unique").on(t.serialKey)],
+).enableRLS();
 
 // Sheet "Ιστορικό Service". Model / S/N / customer are NOT copied here like in
 // Excel: they're joined from `equipment` when needed (no duplicated data).
@@ -124,9 +136,15 @@ export const services = pgTable(
     createdBy: integer("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
+    // Duplicate guard: "analyser|date|normalized type", from serviceDedupeKey()
+    // (src/lib/record-keys.ts). Same idea as equipment.serial_key.
+    dedupeKey: text("dedupe_key"),
     createdAt: createdAt(),
   },
-  (t) => [index("services_equipment_idx").on(t.equipmentId, t.serviceDate)],
+  (t) => [
+    index("services_equipment_idx").on(t.equipmentId, t.serviceDate),
+    uniqueIndex("services_dedupe_key_unique").on(t.dedupeKey),
+  ],
 ).enableRLS();
 
 export const auditLog = pgTable(
@@ -150,8 +168,8 @@ export const auditLog = pgTable(
 // Inferred row types — use these everywhere instead of hand-written interfaces.
 export type User = typeof users.$inferSelect;
 export type Equipment = typeof equipment.$inferSelect;
-/** What the views need; `createdAt` (a Date) wouldn't survive JSON. */
-export type EquipmentRecord = Omit<Equipment, "createdAt">;
+/** What the views need; `createdAt` (a Date) wouldn't survive JSON, `serialKey` is internal. */
+export type EquipmentRecord = Omit<Equipment, "createdAt" | "serialKey">;
 export type NewEquipment = typeof equipment.$inferInsert;
 export type Service = typeof services.$inferSelect;
 export type NewService = typeof services.$inferInsert;

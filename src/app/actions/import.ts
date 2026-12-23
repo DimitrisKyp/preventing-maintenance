@@ -23,6 +23,7 @@ import {
   type PreviewRow,
   type ServiceImport,
 } from "@/lib/import/rows";
+import { withEquipmentKey, withServiceKey } from "@/lib/record-keys";
 import { columnsFor, type ImportKind } from "@/lib/spreadsheet-columns";
 import { equipmentSchema, serviceSchema } from "@/lib/validation";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
@@ -203,15 +204,20 @@ async function commitEquipment(items: unknown[], user: SessionUser, d: Dictionar
     }
     // Explicit IDs first, then move the counter past them, THEN automatic
     // IDs: otherwise the sequence could hand out an ID we're about to use.
+    // onConflictDoNothing: the checks above only see committed rows; if another
+    // import adds the same analyser meanwhile, the UNIQUE index (serial_key or
+    // id) makes the database skip it here instead of failing the whole import.
     const rows = [];
     if (withId.length) {
-      rows.push(...(await tx.insert(equipment).values(withId).returning()));
+      rows.push(...(await tx.insert(equipment).values(withId.map(withEquipmentKey)).onConflictDoNothing().returning()));
       await syncEquipmentIdSequence(tx);
     }
-    if (withoutId.length) rows.push(...(await tx.insert(equipment).values(withoutId).returning()));
+    if (withoutId.length) {
+      rows.push(...(await tx.insert(equipment).values(withoutId.map(withEquipmentKey)).onConflictDoNothing().returning()));
+    }
     if (rows.length) {
       await tx.insert(auditLog).values(
-        rows.map((row) => auditRow(user, "equipment", row.id, omit(row, ["createdAt"]))),
+        rows.map((row) => auditRow(user, "equipment", row.id, omit(row, ["createdAt", "serialKey"]))),
       );
     }
     return rows.length;
@@ -248,12 +254,15 @@ async function commitServices(items: unknown[], user: SessionUser, d: Dictionary
       return true;
     });
     if (fresh.length === 0) return 0;
+    // onConflictDoNothing: same race protection as for equipment (dedupe_key).
     const rows = await tx
       .insert(services)
-      .values(fresh.map((v) => ({ ...v, createdBy: user.id })))
+      .values(fresh.map((v) => ({ ...withServiceKey(v), createdBy: user.id })))
+      .onConflictDoNothing()
       .returning();
+    if (rows.length === 0) return 0;
     await tx.insert(auditLog).values(
-      rows.map((row) => auditRow(user, "service", row.id, omit(row, ["createdAt", "createdBy"]))),
+      rows.map((row) => auditRow(user, "service", row.id, omit(row, ["createdAt", "createdBy", "dedupeKey"]))),
     );
     return rows.length;
   });

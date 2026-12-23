@@ -4,6 +4,7 @@ import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
+import { isUniqueViolation } from "@/db/errors";
 import { syncEquipmentIdSequence } from "@/db/sequences";
 import { equipment, services } from "@/db/schema";
 import { audit, diff } from "@/lib/audit";
@@ -11,6 +12,7 @@ import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
 import { actionContext,
   firstErrors, formValues, type FormState } from "@/lib/forms";
 import { equipmentKey, fmt } from "@/lib/import/rows";
+import { EQUIPMENT_ID_UNIQUE, EQUIPMENT_SERIAL_UNIQUE, withEquipmentKey } from "@/lib/record-keys";
 import { equipmentSchema } from "@/lib/validation";
 import { getDictionary } from "@/i18n/dictionaries";
 
@@ -49,21 +51,35 @@ export async function saveEquipment(
   if (!parsed.success) return { errors: firstErrors(parsed.error), values };
   const { id: requestedId, ...data } = parsed.data;
 
+  // The checks below give a precise message early. The UNIQUE indexes
+  // (serial_key, primary key) are the real guarantee: if two saves race past
+  // the checks, the database refuses the second and we report the same error.
+  const serialTaken = async () => ({
+    errors: { serialNumber: fmt(d.errors.serialTaken, { id: (await findSameSerial(data)) ?? "?" }) },
+    values,
+  });
+  const duplicateError = async (e: unknown): Promise<FormState | null> => {
+    if (isUniqueViolation(e, EQUIPMENT_SERIAL_UNIQUE)) return serialTaken();
+    if (isUniqueViolation(e, EQUIPMENT_ID_UNIQUE)) return { errors: { id: d.errors.idTaken }, values };
+    return null;
+  };
+
   let id: number;
   if (existingId) {
     const [before] = await db.select().from(equipment).where(eq(equipment.id, existingId));
     if (!before) return { message: d.errors.notFound, values };
-    // Only when model or S/N changes, so older duplicates stay editable.
-    if (equipmentKey(before) !== equipmentKey(data)) {
-      const same = await findSameSerial(data);
-      if (same) return { errors: { serialNumber: fmt(d.errors.serialTaken, { id: same }) }, values };
+    if (equipmentKey(before) !== equipmentKey(data) && (await findSameSerial(data))) return serialTaken();
+    try {
+      await db.update(equipment).set(withEquipmentKey(data)).where(eq(equipment.id, existingId));
+    } catch (e) {
+      const friendly = await duplicateError(e);
+      if (friendly) return friendly;
+      throw e;
     }
-    await db.update(equipment).set(data).where(eq(equipment.id, existingId));
     await audit(user, "update", "equipment", existingId, diff(before, data));
     id = existingId;
   } else {
-    const same = await findSameSerial(data);
-    if (same) return { errors: { serialNumber: fmt(d.errors.serialTaken, { id: same }) }, values };
+    if (await findSameSerial(data)) return serialTaken();
     if (requestedId) {
       const [taken] = await db
         .select({ id: equipment.id })
@@ -71,10 +87,17 @@ export async function saveEquipment(
         .where(eq(equipment.id, requestedId));
       if (taken) return { errors: { id: d.errors.idTaken }, values };
     }
-    const [row] = await db
-      .insert(equipment)
-      .values({ ...data, ...(requestedId ? { id: requestedId } : {}) })
-      .returning({ id: equipment.id });
+    let row;
+    try {
+      [row] = await db
+        .insert(equipment)
+        .values({ ...withEquipmentKey(data), ...(requestedId ? { id: requestedId } : {}) })
+        .returning({ id: equipment.id });
+    } catch (e) {
+      const friendly = await duplicateError(e);
+      if (friendly) return friendly;
+      throw e;
+    }
     if (requestedId) await syncEquipmentIdSequence(db);
     await audit(user, "create", "equipment", row.id, data);
     id = row.id;
