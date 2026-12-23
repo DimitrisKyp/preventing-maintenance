@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { saveUser } from "@/app/actions/users";
-import { PasswordInput, SubmitButton } from "@/components/client";
-import { ButtonLink, Field, fieldProps, FormMessage, inputClass } from "@/components/ui";
+import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { ButtonLink, Field, FormMessage, inputClass } from "@/components/ui";
 import type { Role } from "@/db/schema";
 import type { PublicUser } from "@/lib/data/admin";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -22,6 +22,7 @@ export function UserForm({
   initial?: PublicUser;
 }) {
   const [state, action] = useActionState(saveUser, undefined);
+  const { fieldProps, fieldId } = useFields();
   const t = d.users;
   const err = state?.errors ?? {};
   const v = (k: "username" | "name" | "role") =>
@@ -35,13 +36,13 @@ export function UserForm({
       <input type="hidden" name="lang" value={lang} />
       {initial && <input type="hidden" name="recordId" value={initial.id} />}
       <FormMessage message={state?.message} />
-      <Field label={t.username} name="username" error={err.username}>
+      <Field label={t.username} name="username" id={fieldId("username")} error={err.username}>
         <input {...fieldProps("username", err.username)} required autoComplete="off" autoCapitalize="none" pattern="[a-zA-Z0-9._\-]{3,32}" defaultValue={v("username")} className={inputClass} />
       </Field>
-      <Field label={t.name} name="name" error={err.name}>
+      <Field label={t.name} name="name" id={fieldId("name")} error={err.name}>
         <input {...fieldProps("name", err.name)} required defaultValue={v("name")} className={inputClass} />
       </Field>
-      <Field label={t.role} name="role" error={err.role}>
+      <Field label={t.role} name="role" id={fieldId("role")} error={err.role}>
         <select {...fieldProps("role", err.role)} defaultValue={v("role") ?? "viewer"} className={inputClass}>
           {ROLES.map((r) => (
             <option key={r} value={r}>
@@ -52,7 +53,7 @@ export function UserForm({
       </Field>
       <Field
         label={t.password}
-        name="password"
+        name="password" id={fieldId("password")}
         error={err.password}
         help={initial ? t.passwordKeep : undefined}
       >

@@ -9,8 +9,8 @@ import { audit } from "@/lib/audit";
 import { MAX_PENDING_SIGNUPS, USERNAME_REGEX } from "@/lib/auth/constants";
 import { requireUser } from "@/lib/auth/dal";
 import { hashPassword, PASSWORD_MIN_LENGTH, verifyPassword } from "@/lib/auth/password";
-import { consumeResetToken, requestPasswordReset } from "@/lib/auth/password-reset";
-import { clearLoginAttempts, clientIp, takeLoginAttempt } from "@/lib/auth/rate-limit";
+import { consumeResetToken, findResetUser, requestPasswordReset } from "@/lib/auth/password-reset";
+import { clearLoginAttempts, clientIp, takeLoginAttempt, takeRateLimit } from "@/lib/auth/rate-limit";
 import { createSession, deleteUserSessions } from "@/lib/auth/session";
 import { firstErrors, formValues, type FormState } from "@/lib/forms";
 import { toLocale } from "@/i18n/config";
@@ -50,13 +50,21 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   if (!parsed.success) return { errors: firstErrors(parsed.error), values };
   const { password, ...data } = parsed.data;
 
-  // Checked BEFORE the (deliberately slow) Argon2 hash, so a flood of
-  // requests is turned away cheaply.
+  // Everything below runs BEFORE the (deliberately slow) Argon2 hash, so a
+  // flood of requests is turned away cheaply.
+  const wait = await takeRateLimit("signup", clientIp(await headers()));
+  if (wait !== null) return { message: d.auth.tooManyRequests.replace("{n}", String(wait)), values };
+
   const [{ pending }] = await db
     .select({ pending: count() })
     .from(users)
     .where(eq(users.pending, true));
   if (pending >= MAX_PENDING_SIGNUPS) return { message: d.auth.signupQueueFull, values };
+
+  // Fast answer for a taken name without hashing. Not the guarantee: that's
+  // the onConflictDoNothing below (two people could pass this check together).
+  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.username, data.username));
+  if (taken) return { errors: { username: d.errors.usernameTaken }, values };
 
   // Pending + inactive + lowest role. The admin picks the real role on approval.
   // onConflictDoNothing: the UNIQUE index decides "taken", even if two people
@@ -79,6 +87,9 @@ export async function forgotPassword(_prev: FormState, formData: FormData): Prom
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   if (!username) return { errors: { username: d.errors.required } };
 
+  const wait = await takeRateLimit("forgot", clientIp(await headers()));
+  if (wait !== null) return { message: d.auth.tooManyRequests.replace("{n}", String(wait)) };
+
   await requestPasswordReset(username);
   // Same answer whether or not the account exists (no username probing).
   return { notice: d.auth.forgotDone };
@@ -89,9 +100,18 @@ export async function forgotPassword(_prev: FormState, formData: FormData): Prom
 export async function resetPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const d = getDictionary(toLocale(formData.get("lang")));
   const token = String(formData.get("token") ?? "");
+
+  // Cheap checks first: without them, anyone could make the server run the
+  // slow Argon2 hash with made-up tokens, as often as they like.
+  const wait = await takeRateLimit("reset", clientIp(await headers()));
+  if (wait !== null) return { message: d.auth.tooManyRequests.replace("{n}", String(wait)) };
+  if (!(await findResetUser(token))) return { message: d.auth.resetInvalid };
+
   const parsed = newPassword(d).safeParse(formData.get("password"));
   if (!parsed.success) return { errors: { password: parsed.error.issues[0].message } };
 
+  // consumeResetToken re-checks the token atomically (single use), so a link
+  // used up between the check above and here is still refused.
   const user = await consumeResetToken(token, await hashPassword(parsed.data));
   if (!user) return { message: d.auth.resetInvalid };
 

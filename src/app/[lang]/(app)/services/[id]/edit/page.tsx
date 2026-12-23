@@ -9,6 +9,7 @@ import { can } from "@/lib/auth/permissions";
 import { getService, listServiceTypes } from "@/lib/data/services";
 import { todayISO } from "@/lib/dates";
 import { safeReturnTo } from "@/lib/forms";
+import { parseId } from "@/lib/ids";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getEquipmentOptions } from "../../options";
@@ -29,7 +30,8 @@ async function EditService({ params, searchParams }: PageProps<"/[lang]/services
   if (!can(user, "update", "service")) redirect(`/${lang}/services`);
   const d = getDictionary(lang);
 
-  const service = await getService(Number(id));
+  const serviceId = parseId(id);
+  const service = serviceId === null ? null : await getService(serviceId);
   if (!service) notFound();
   const returnTo = safeReturnTo(
     firstParam((await searchParams).returnTo),

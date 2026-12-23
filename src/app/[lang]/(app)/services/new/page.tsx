@@ -7,6 +7,7 @@ import { can } from "@/lib/auth/permissions";
 import { listServiceTypes } from "@/lib/data/services";
 import { todayISO } from "@/lib/dates";
 import { safeReturnTo } from "@/lib/forms";
+import { parseId } from "@/lib/ids";
 import { toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getEquipmentOptions } from "../options";
@@ -26,7 +27,7 @@ async function NewService({ params, searchParams }: PageProps<"/[lang]/services/
   if (!can(user, "create", "service")) redirect(`/${lang}/services`);
   const d = getDictionary(lang);
   const sp = await searchParams;
-  const equipmentId = Number(firstParam(sp.equipmentId)) || undefined;
+  const equipmentId = parseId(firstParam(sp.equipmentId)) ?? undefined;
   const returnTo = safeReturnTo(firstParam(sp.returnTo), lang, `/${lang}/services`);
 
   return (

@@ -1,4 +1,5 @@
 import { Download, Search } from "lucide-react";
+import { useId } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { buttonStyles, inputClass } from "./ui";
@@ -13,16 +14,17 @@ export function SearchForm({
   t: Dictionary["common"];
   hidden?: Record<string, string>;
 }) {
+  const id = useId(); // unique: another page's search box may still be mounted (hidden)
   return (
     <form role="search" className="flex w-full gap-2 md:w-auto">
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <label htmlFor="q" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {t.search}
       </label>
       <input
-        id="q"
+        id={id}
         name="q"
         type="search"
         defaultValue={q}

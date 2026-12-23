@@ -12,7 +12,7 @@ import { ForbiddenError, requirePermission } from "@/lib/auth/dal";
 import { USERNAME_REGEX } from "@/lib/auth/constants";
 import { hashPassword, PASSWORD_MIN_LENGTH } from "@/lib/auth/password";
 import { cancelPasswordReset, issueResetToken, RESET_LINK_MINUTES } from "@/lib/auth/password-reset";
-import { deleteUserSessions } from "@/lib/auth/session";
+import { createSession, deleteUserSessions } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { actionContext,
   firstErrors, formValues, type FormState } from "@/lib/forms";
@@ -96,6 +96,13 @@ export async function saveUser(
     const securityChange =
       password || data.role !== before.role || data.active !== before.active;
     if (securityChange && !isSelf) await deleteUserSessions(existingId);
+    // Own password changed here: same as /account. Sign out every device (a
+    // stolen session must not survive a password change), then give THIS
+    // browser a fresh session so the admin stays signed in.
+    if (isSelf && password) {
+      await deleteUserSessions(admin.id);
+      await createSession(admin.id);
+    }
   } else {
     let row;
     try {

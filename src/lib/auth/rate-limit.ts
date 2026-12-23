@@ -98,6 +98,41 @@ export async function takeLoginAttempt(username: string, ip: string): Promise<nu
   return minutesBlocked(keys, counted, (attempts, limit) => attempts > limit);
 }
 
+// --- Simple per-address limits for the other public forms ---------------------
+// Sign-up, "forgot password" and reset links need no login, so anyone can
+// script them. Each request costs the server (Argon2 hashing is deliberately
+// slow) or an admin's attention, so each address gets a budget per window.
+// Same table and same atomic upsert as the login counters, different keys.
+
+export const FORM_LIMITS = {
+  signup: { max: 10, minutes: 60 }, // an office signing up colleagues fits
+  forgot: { max: 10, minutes: 15 },
+  reset: { max: 10, minutes: 15 },
+} as const;
+
+/**
+ * Counts one request from `ip` for `scope`. Returns the minutes to wait when
+ * the budget is used up, otherwise null. Counts first, then checks, in one
+ * statement, so parallel requests can't all slip under the limit.
+ */
+export async function takeRateLimit(scope: keyof typeof FORM_LIMITS, ip: string): Promise<number | null> {
+  const { max, minutes } = FORM_LIMITS[scope];
+  const newWindow = sql`now() + make_interval(mins => ${minutes})`;
+  const expired = sql`${loginAttempts.resetsAt} <= now()`;
+  const [row] = await db
+    .insert(loginAttempts)
+    .values({ key: hash(`${scope}|${ip}`), attempts: 1, resetsAt: newWindow })
+    .onConflictDoUpdate({
+      target: loginAttempts.key,
+      set: {
+        attempts: sql`case when ${expired} then 1 else ${loginAttempts.attempts} + 1 end`,
+        resetsAt: sql`case when ${expired} then ${newWindow} else ${loginAttempts.resetsAt} end`,
+      },
+    })
+    .returning({ attempts: loginAttempts.attempts, seconds: secondsLeft });
+  return row.attempts > max ? Math.max(1, Math.ceil(row.seconds / 60)) : null;
+}
+
 /** After a correct password: forget this person's failures, uncount this try. */
 export async function clearLoginAttempts(username: string, ip: string): Promise<void> {
   const keys = keysFor(username, ip);

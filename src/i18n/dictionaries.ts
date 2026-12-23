@@ -51,6 +51,8 @@ const el = {
     errTooManyRows: "Έως {n} γραμμές ανά εισαγωγή.",
     errMissingColumns: "Λείπουν στήλες: {cols}",
     errNothingSelected: "Δεν επιλέχθηκε καμία γραμμή.",
+    errCommitFailed:
+      "Η εισαγωγή διακόπηκε ({n} εγγραφές είχαν ήδη προστεθεί). Δοκιμάστε ξανά: όσες υπάρχουν ήδη θα παραλειφθούν.",
     existsAs: "Υπάρχει ήδη (#{id})",
     duplicateInFile: "Διπλότυπο στο αρχείο (γραμμή {line})",
     idTaken: "Το ID {id} υπάρχει ήδη· θα δοθεί νέο ID",
@@ -87,6 +89,7 @@ const el = {
     submitting: "Σύνδεση…",
     invalid: "Λάθος όνομα χρήστη ή κωδικός.",
     tooManyAttempts: "Πολλές αποτυχημένες προσπάθειες. Δοκιμάστε ξανά σε {n} λεπτά.",
+    tooManyRequests: "Πάρα πολλές προσπάθειες από αυτή τη σύνδεση. Δοκιμάστε ξανά σε {n} λεπτά.",
     showPassword: "Εμφάνιση κωδικού",
     hidePassword: "Απόκρυψη κωδικού",
     pendingApproval: "Ο λογαριασμός σας περιμένει έγκριση από διαχειριστή.",
@@ -255,6 +258,9 @@ const el = {
     cannotDeleteSelf: "Δεν μπορείτε να διαγράψετε τον δικό σας λογαριασμό.",
     invalidUsername: "Μόνο λατινικά γράμματα, αριθμοί και . _ - (3–32 χαρακτήρες).",
     generic: "Κάτι πήγε στραβά. Δοκιμάστε ξανά.",
+    tooLong: "Πολύ μεγάλο κείμενο (έως {n} χαρακτήρες).",
+    idTooLarge: "Το ID πρέπει να είναι από 1 έως {n}.",
+    dateOutOfRange: "Η ημερομηνία πρέπει να είναι από 2000 έως σήμερα (όχι μελλοντική).",
   },
 };
 
@@ -309,6 +315,8 @@ const en: Dictionary = {
     errTooManyRows: "Up to {n} rows per import.",
     errMissingColumns: "Missing columns: {cols}",
     errNothingSelected: "No rows selected.",
+    errCommitFailed:
+      "The import stopped ({n} records had already been added). Try again: rows that already exist will be skipped.",
     existsAs: "Already exists (#{id})",
     duplicateInFile: "Duplicate in file (row {line})",
     idTaken: "ID {id} is taken; a new ID will be assigned",
@@ -345,6 +353,7 @@ const en: Dictionary = {
     submitting: "Signing in…",
     invalid: "Wrong username or password.",
     tooManyAttempts: "Too many failed attempts. Try again in {n} min.",
+    tooManyRequests: "Too many attempts from this connection. Try again in {n} min.",
     showPassword: "Show password",
     hidePassword: "Hide password",
     pendingApproval: "Your account is waiting for an administrator's approval.",
@@ -509,6 +518,9 @@ const en: Dictionary = {
     cannotDeleteSelf: "You can't delete your own account.",
     invalidUsername: "Only latin letters, digits and . _ - (3–32 characters).",
     generic: "Something went wrong. Please try again.",
+    tooLong: "Too long (up to {n} characters).",
+    idTooLarge: "The ID must be between 1 and {n}.",
+    dateOutOfRange: "The date must be between 2000 and today (not in the future).",
   },
 };
 

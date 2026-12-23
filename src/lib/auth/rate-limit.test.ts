@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 vi.stubEnv("DATABASE_URL", "");
 vi.stubEnv("PGLITE_DIR", "memory://");
 const { closeDb, db } = await import("@/db");
-const { clearLoginAttempts, clientIp, LOGIN_LIMITS, takeLoginAttempt } = await import("./rate-limit");
+const { clearLoginAttempts, clientIp, FORM_LIMITS, LOGIN_LIMITS, takeLoginAttempt, takeRateLimit } = await import("./rate-limit");
 
 beforeAll(() => migrate(db as unknown as Parameters<typeof migrate>[0], { migrationsFolder: "drizzle" }), 60_000);
 beforeEach(() => db.execute(sql`truncate login_attempts`));
@@ -72,5 +72,22 @@ describe("clientIp", () => {
     expect(ip("2001:0DB8:1:2:bbbb:1:2:3")).toBe("2001:db8:1:2::/64");
     expect(ip("2001:db8::1")).toBe("2001:db8:0:0::/64");
     expect(ip()).toBe("unknown");
+  });
+});
+
+describe("public form rate limits", () => {
+  it("allows the budget per address, then blocks; other addresses and forms are unaffected", async () => {
+    const { max, minutes } = FORM_LIMITS.signup;
+    const results = await times(max + 1, () => takeRateLimit("signup", "1.1.1.1"));
+    expect(results.slice(0, -1).every((r) => r === null)).toBe(true);
+    expect(results.at(-1)).toBe(minutes);
+    expect(await takeRateLimit("signup", "2.2.2.2")).toBeNull();
+    expect(await takeRateLimit("forgot", "1.1.1.1")).toBeNull();
+  });
+
+  it("starts a fresh window once the old one has ended", async () => {
+    await times(FORM_LIMITS.reset.max + 1, () => takeRateLimit("reset", "1.1.1.1"));
+    await db.execute(sql`update login_attempts set resets_at = now() - interval '1 second'`);
+    expect(await takeRateLimit("reset", "1.1.1.1")).toBeNull();
   });
 });

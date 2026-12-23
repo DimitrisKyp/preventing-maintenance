@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { changePassword } from "@/app/actions/account";
-import { PasswordInput, SubmitButton } from "@/components/client";
-import { Field, fieldProps, FormMessage, FormNotice } from "@/components/ui";
+import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { Field, FormMessage, FormNotice } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/constants";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
@@ -19,6 +19,7 @@ export function ChangePasswordForm({
 }) {
   // React resets the (uncontrolled) inputs after each submission.
   const [state, action] = useActionState(changePassword, undefined);
+  const { fieldProps, fieldId } = useFields();
   const t = d.auth;
   const err = state?.errors ?? {};
   const help = d.errors.passwordTooShort.replace("{n}", String(PASSWORD_MIN_LENGTH));
@@ -29,7 +30,7 @@ export function ChangePasswordForm({
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
       <FormNotice message={state?.notice} />
       <FormMessage message={state?.message} />
-      <Field label={t.currentPassword} name="currentPassword" error={err.currentPassword}>
+      <Field label={t.currentPassword} name="currentPassword" id={fieldId("currentPassword")} error={err.currentPassword}>
         <PasswordInput
           {...fieldProps("currentPassword", err.currentPassword)}
           required
@@ -38,7 +39,7 @@ export function ChangePasswordForm({
           hideLabel={t.hidePassword}
         />
       </Field>
-      <Field label={t.newPassword} name="password" error={err.password} help={help}>
+      <Field label={t.newPassword} name="password" id={fieldId("password")} error={err.password} help={help}>
         <PasswordInput
           {...fieldProps("password", err.password, help)}
           required

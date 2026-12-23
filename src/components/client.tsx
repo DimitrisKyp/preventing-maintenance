@@ -4,7 +4,24 @@ import { Eye, EyeOff, Trash2 } from "lucide-react";
 import { useActionState, useId, useState, type ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
-import { buttonStyles, FormMessage, iconButtonStyles, inputClass } from "./ui";
+import { buttonStyles, fieldProps as baseFieldProps, FormMessage, iconButtonStyles, inputClass } from "./ui";
+
+/**
+ * Per-form field ids. Use instead of importing fieldProps directly:
+ *   const { fieldProps, fieldId } = useFields();
+ *   <Field name="x" id={fieldId("x")}><input {...fieldProps("x", err.x)} /></Field>
+ * useId() makes them unique even when Next keeps another page with the same
+ * field names mounted (hidden) in the DOM.
+ */
+export function useFields() {
+  const prefix = useId();
+  const fieldId = (name: string) => `${prefix}${name}`;
+  return {
+    fieldId,
+    fieldProps: (name: string, error?: string, help?: string) =>
+      baseFieldProps(name, error, help, fieldId(name)),
+  };
+}
 
 /** Disables itself while the parent form's Server Action is running. */
 export function SubmitButton({

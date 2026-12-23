@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { toLocale, type Locale } from "@/i18n/config";
+import { parseId } from "@/lib/ids";
 
 // Shape returned by every Server Action used with useActionState.
 export type FormState =
@@ -42,10 +43,9 @@ export function safeReturnTo(value: unknown, lang: Locale, fallback: string) {
  * Like bound args, these come from the client: always validate them.
  */
 export function actionContext(formData: FormData) {
-  const rawId = Number(formData.get("recordId"));
   return {
     lang: toLocale(formData.get("lang")),
-    recordId: Number.isInteger(rawId) && rawId > 0 ? rawId : null,
+    recordId: parseId(formData.get("recordId")),
     returnTo: formData.get("returnTo"),
   };
 }

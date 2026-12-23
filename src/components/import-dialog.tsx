@@ -9,7 +9,7 @@ import {
   type ImportPreview,
   type PreviewState,
 } from "@/app/actions/import";
-import { fmt, MAX_IMPORT_BYTES, type RowStatus } from "@/lib/import/shared";
+import { chunkBySize, fmt, MAX_COMMIT_BYTES, MAX_IMPORT_BYTES, type RowStatus } from "@/lib/import/shared";
 import type { ImportKind } from "@/lib/spreadsheet-columns";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -193,11 +193,34 @@ function PreviewStep({
 
   const confirm = () =>
     startTransition(async () => {
-      const fd = new FormData();
-      fd.set("lang", lang);
-      fd.set("kind", preview.kind);
-      fd.set("rows", JSON.stringify(rows.filter((r) => r.data && selected.has(r.line)).map((r) => r.data)));
-      setResult(await commitImport(fd)); // the server re-validates everything
+      const chosen = rows.filter((r) => r.data && selected.has(r.line)).map((r) => r.data);
+      // Batches stay under the Server Action body limit (see MAX_COMMIT_BYTES).
+      // Each batch is its own transaction; that's safe because the server skips
+      // rows that already exist, so re-running after a failure adds only the rest.
+      let inserted = 0;
+      let skipped = 0;
+      for (const batch of chunkBySize(chosen, MAX_COMMIT_BYTES)) {
+        const fd = new FormData();
+        fd.set("lang", lang);
+        fd.set("kind", preview.kind);
+        fd.set("rows", JSON.stringify(batch));
+        let res: CommitResult;
+        try {
+          res = await commitImport(fd); // the server re-validates everything
+        } catch {
+          res = { ok: false, message: "" }; // network drop or server crash
+        }
+        if (!res.ok) {
+          // A failure after earlier batches succeeded: say what was saved.
+          const message =
+            inserted > 0 || !res.message ? fmt(t.errCommitFailed, { n: inserted }) : res.message;
+          setResult({ ok: false, message });
+          return;
+        }
+        inserted += res.inserted;
+        skipped += res.skipped;
+      }
+      setResult({ ok: true, inserted, skipped });
     });
 
   if (result?.ok) {

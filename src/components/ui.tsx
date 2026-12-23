@@ -189,32 +189,39 @@ export function StatusBadge({
   );
 }
 
+// IDs: Next keeps recently visited pages mounted (hidden) in the DOM, so an id
+// like "username" can exist twice, and label/aria-describedby would then point
+// at the hidden page's input. Forms therefore pass a unique `id` per field,
+// made with useFields() (components/client.tsx). Without it, `name` is used.
 export function Field({
   label,
   name,
+  id = name,
   error,
   help,
   children,
 }: {
   label: string;
   name: string;
+  /** The input's id; must match what fieldProps() put on the input. */
+  id?: string;
   error?: string;
   help?: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-medium text-neutral-800">
+      <label htmlFor={id} className="text-sm font-medium text-neutral-800">
         {label}
       </label>
       {children}
       {help && (
-        <p id={`${name}-help`} className="text-xs text-neutral-500">
+        <p id={`${id}-help`} className="text-xs text-neutral-500">
           {help}
         </p>
       )}
       {error && (
-        <p id={`${name}-error`} className="text-sm text-red-700" role="alert">
+        <p id={`${id}-error`} className="text-sm text-red-700" role="alert">
           {error}
         </p>
       )}
@@ -227,12 +234,12 @@ export const inputClass =
   "w-full min-h-11 md:min-h-0 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-base md:text-sm shadow-sm transition-colors hover:border-neutral-300 aria-[invalid=true]:border-red-500";
 
 /** Accessible props for an input inside <Field>. */
-export function fieldProps(name: string, error?: string, help?: string) {
-  const describedBy = [error && `${name}-error`, help && `${name}-help`]
+export function fieldProps(name: string, error?: string, help?: string, id: string = name) {
+  const describedBy = [error && `${id}-error`, help && `${id}-help`]
     .filter(Boolean)
     .join(" ");
   return {
-    id: name,
+    id,
     name,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy || undefined,
