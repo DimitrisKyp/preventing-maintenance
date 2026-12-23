@@ -41,8 +41,10 @@ async function buildSheet(
       }),
     };
   }
+  // Same search the list page applies, so the file matches the screen.
+  const q = params.get("q") ?? "";
   if (kind === "services") {
-    const rows = await listServices();
+    const rows = await listServices({ query: q });
     return {
       name: d.nav.services,
       headers: SERVICE_COLUMNS.map((c) => c.label(d)),
@@ -56,7 +58,7 @@ async function buildSheet(
     };
   }
   if (kind === "upcoming") {
-    const { rows } = await getUpcoming();
+    const { rows } = await getUpcoming(q);
     const u = d.upcoming;
     return {
       name: d.nav.upcoming,

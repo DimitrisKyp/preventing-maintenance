@@ -39,7 +39,7 @@ async function Services({ params, searchParams }: PageProps<"/[lang]/services">)
           {can(user, "create", "service") && (
             <ImportDialog kind="services" lang={lang} t={d.import} cancelLabel={d.common.cancel} />
           )}
-          <ExportLink lang={lang} kind="services" t={d.common} />
+          <ExportLink lang={lang} kind="services" t={d.common} query={q ? new URLSearchParams({ q }).toString() : ""} />
           {can(user, "create", "service") && (
             <ButtonLink variant="primary" href={`/${lang}/services/new`}>
               <Plus aria-hidden />

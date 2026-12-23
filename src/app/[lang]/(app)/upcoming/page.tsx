@@ -32,7 +32,7 @@ async function Upcoming({ params, searchParams }: PageProps<"/[lang]/upcoming">)
       q={q}
       statusParam={firstParam(sp.status)}
       href={liveHref(lang)}
-      actions={<ExportLink lang={lang} kind="upcoming" t={d.common} />}
+      actions={<ExportLink lang={lang} kind="upcoming" t={d.common} query={q ? new URLSearchParams({ q }).toString() : ""} />}
     />
   );
 }
