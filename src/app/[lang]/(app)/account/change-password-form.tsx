@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { changePassword } from "@/app/actions/account";
-import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { PasswordInput, SubmitButton, useFields, useFormFocus } from "@/components/client";
 import { Field, FormMessage, FormNotice } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/constants";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -19,13 +19,14 @@ export function ChangePasswordForm({
 }) {
   // React resets the (uncontrolled) inputs after each submission.
   const [state, action] = useActionState(changePassword, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldProps, fieldId } = useFields();
   const t = d.auth;
   const err = state?.errors ?? {};
   const help = d.errors.passwordTooShort.replace("{n}", String(PASSWORD_MIN_LENGTH));
 
   return (
-    <form action={action} className="grid gap-4">
+    <form ref={focusRef} action={action} className="grid gap-4">
       <input type="hidden" name="lang" value={lang} />
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
       <FormNotice message={state?.notice} />

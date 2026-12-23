@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { saveEquipment } from "@/app/actions/equipment";
-import { SubmitButton, SuggestInput, useFields } from "@/components/client";
+import { SubmitButton, SuggestInput, useFields, useFormFocus } from "@/components/client";
 import {
   ButtonLink,
   Field,
@@ -25,6 +25,7 @@ type Props = {
 
 export function EquipmentForm({ lang, d, initial, suggestions, cancelHref }: Props) {
   const [state, action] = useActionState(saveEquipment, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldProps, fieldId } = useFields();
   const t = d.equipment;
   // After a failed submit, show what the user typed; otherwise the DB values.
@@ -33,7 +34,7 @@ export function EquipmentForm({ lang, d, initial, suggestions, cancelHref }: Pro
   const err = state?.errors ?? {};
 
   return (
-    <form action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
+    <form ref={focusRef} action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
       <input type="hidden" name="lang" value={lang} />
       {initial && <input type="hidden" name="recordId" value={initial.id} />}
       <div className="sm:col-span-2">

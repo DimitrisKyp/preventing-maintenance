@@ -3,7 +3,7 @@
 import { Check, Copy, Link2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import { approveSignup, createResetLink } from "@/app/actions/users";
-import { SubmitButton } from "@/components/client";
+import { SubmitButton, useFormFocus } from "@/components/client";
 import { buttonStyles, FormMessage, inputClass } from "@/components/ui";
 import type { Role } from "@/db/schema";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -25,9 +25,10 @@ export function ApproveSignup({
   d: Pick<Dictionary, "users" | "roles" | "common">;
 }) {
   const [state, action] = useActionState(approveSignup, undefined);
+  const focusRef = useFormFocus(state);
   const roleId = `role-${id}`;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form ref={focusRef} action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="recordId" value={id} />
       <label htmlFor={roleId} className="sr-only">
@@ -61,18 +62,20 @@ export function CreateResetLink({
   d: Pick<Dictionary, "users" | "common">;
 }) {
   const [state, action, pending] = useActionState(createResetLink, undefined);
+  const focusRef = useFormFocus(state);
   const [copied, setCopied] = useState(false);
 
   if (state?.path) {
     // The server sends only the path; the origin is the one in the address bar.
     const url = typeof window === "undefined" ? state.path : new URL(state.path, window.location.origin).href;
     return (
-      <div className="grid w-full gap-2">
+      <div ref={focusRef} className="grid w-full gap-2">
         <p className="text-sm text-neutral-600">{d.users.linkReady.replace("{n}", String(minutes))}</p>
         <div className="flex gap-2">
           <input
             readOnly
             value={url}
+            data-focus-after-submit // the button just pressed is gone: land here
             aria-label={d.users.createLink}
             onFocus={(e) => e.currentTarget.select()}
             className={`${inputClass} font-mono text-xs`}
@@ -94,7 +97,7 @@ export function CreateResetLink({
   }
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form ref={focusRef} action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="recordId" value={id} />
       {hasLink && <span className="text-xs text-neutral-500">{d.users.linkCreated}</span>}

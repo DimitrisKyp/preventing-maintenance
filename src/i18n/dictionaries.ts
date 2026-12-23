@@ -3,7 +3,7 @@ import type { Locale } from "./config";
 // Greek is the "source" dictionary. `Dictionary` is inferred from it, and the
 // English one is typed as `Dictionary`, so a missing/extra key is a TS error.
 const el = {
-  app: { title: "Συντηρήσεις Αναλυτών", short: "PM Visits" },
+  app: { title: "Συντηρήσεις Αναλυτών", short: "PM Visits", skipToContent: "Μετάβαση στο περιεχόμενο" },
   nav: {
     dashboard: "Πίνακας",
     upcoming: "Προσεχείς Εργασίες",
@@ -220,6 +220,20 @@ const el = {
       service: "Service",
       user: "Χρήστης",
     } as Record<string, string>,
+    // Labels for detail keys that have no form field of their own.
+    fields: {
+      signup: "Εγγραφή",
+      approved: "Εγκρίθηκε",
+      rejectedSignup: "Απορρίφθηκε εγγραφή",
+      passwordResetLink: "Σύνδεσμος νέου κωδικού",
+    },
+    // Fixed phrases stored in the log (always in English) -> shown translated.
+    values: {
+      changed: "άλλαξε",
+      changedByUser: "άλλαξε από τον χρήστη",
+      resetWithLink: "νέος κωδικός με σύνδεσμο διαχειριστή",
+      linkCreated: "δημιουργήθηκε, ισχύει {n} λεπτά",
+    },
   },
   common: {
     add: "Προσθήκη",
@@ -272,7 +286,7 @@ const el = {
 export type Dictionary = typeof el;
 
 const en: Dictionary = {
-  app: { title: "Analyser Maintenance", short: "PM Visits" },
+  app: { title: "Analyser Maintenance", short: "PM Visits", skipToContent: "Skip to content" },
   nav: {
     dashboard: "Dashboard",
     upcoming: "Upcoming services",
@@ -485,6 +499,18 @@ const en: Dictionary = {
       login: "Login",
     },
     entities: { equipment: "Analyser", service: "Service", user: "User" },
+    fields: {
+      signup: "Sign-up",
+      approved: "Approved",
+      rejectedSignup: "Rejected sign-up",
+      passwordResetLink: "Password reset link",
+    },
+    values: {
+      changed: "changed",
+      changedByUser: "changed by the user",
+      resetWithLink: "new password with an admin link",
+      linkCreated: "created, valid for {n} minutes",
+    },
   },
   common: {
     add: "Add",

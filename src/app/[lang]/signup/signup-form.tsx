@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { signup } from "@/app/actions/account";
-import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { PasswordInput, SubmitButton, useFields, useFormFocus } from "@/components/client";
 import { Field, FormMessage, FormNotice, inputClass } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH, USERNAME_HTML_PATTERN } from "@/lib/auth/constants";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -10,14 +10,21 @@ import type { Locale } from "@/i18n/config";
 
 export function SignupForm({ lang, d }: { lang: Locale; d: Pick<Dictionary, "auth" | "users" | "errors" | "common"> }) {
   const [state, action] = useActionState(signup, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldProps, fieldId } = useFields();
-  if (state?.notice) return <FormNotice message={state.notice} />;
+  if (state?.notice) {
+    return (
+      <div ref={focusRef}>
+        <FormNotice message={state.notice} />
+      </div>
+    );
+  }
 
   const t = d.auth;
   const err = state?.errors ?? {};
   const tooShort = d.errors.passwordTooShort.replace("{n}", String(PASSWORD_MIN_LENGTH));
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form ref={focusRef} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="lang" value={lang} />
       <p className="text-sm text-neutral-600">{t.signupHelp}</p>
       <FormMessage message={state?.message} />

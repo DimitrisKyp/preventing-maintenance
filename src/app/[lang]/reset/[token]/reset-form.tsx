@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { resetPassword } from "@/app/actions/account";
-import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { PasswordInput, SubmitButton, useFields, useFormFocus } from "@/components/client";
 import { Field, FormMessage, FormNotice } from "@/components/ui";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/constants";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -26,13 +26,20 @@ export function ResetForm({
   errors: Dictionary["errors"];
 }) {
   const [state, action] = useActionState(resetPassword, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldProps, fieldId } = useFields();
-  if (state?.notice) return <FormNotice message={state.notice} />;
+  if (state?.notice) {
+    return (
+      <div ref={focusRef}>
+        <FormNotice message={state.notice} />
+      </div>
+    );
+  }
 
   const error = state?.errors?.password;
   const help = errors.passwordTooShort.replace("{n}", String(PASSWORD_MIN_LENGTH));
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form ref={focusRef} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="token" value={token} />
       {/* Lets password managers save the new password for the right account. */}

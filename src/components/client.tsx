@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeOff, Trash2 } from "lucide-react";
-import { useActionState, useId, useState, type ComponentProps } from "react";
+import { useActionState, useCallback, useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/forms";
 import { buttonStyles, fieldProps as baseFieldProps, FormMessage, iconButtonStyles, inputClass } from "./ui";
@@ -21,6 +21,34 @@ export function useFields() {
     fieldProps: (name: string, error?: string, help?: string) =>
       baseFieldProps(name, error, help, fieldId(name)),
   };
+}
+
+/**
+ * Moves keyboard focus after a Server Action answers, so keyboard and
+ * screen-reader users land on the result instead of the button they pressed
+ * (which may have disappeared):
+ *   1. the first invalid field (its error is read via aria-describedby), else
+ *   2. an element marked `data-focus-after-submit` (FormMessage, FormNotice,
+ *      a freshly created link...).
+ * Usage: `const focusRef = useFormFocus(state);` then `ref={focusRef}` on the
+ * <form>, or on a wrapper when the form is replaced by a success message.
+ * Searching inside that element only matters: Next may keep other pages,
+ * with their own alerts, mounted but hidden.
+ */
+export function useFormFocus(state: unknown) {
+  const root = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!state) return; // first render: no submit yet, leave focus alone
+    const el = root.current;
+    const target =
+      el?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      el?.querySelector<HTMLElement>("[data-focus-after-submit]");
+    target?.focus();
+  }, [state]); // a new state object per submit, even with the same message
+  // A callback ref typed for any HTMLElement fits <form>, <div>, ...
+  return useCallback((node: HTMLElement | null) => {
+    root.current = node;
+  }, []);
 }
 
 /** Disables itself while the parent form's Server Action is running. */
@@ -111,8 +139,10 @@ export function DeleteButton({
   iconOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const focusRef = useFormFocus(state);
   return (
     <form
+      ref={focusRef}
       action={formAction}
       onSubmit={(e) => {
         if (!confirm(confirmText)) e.preventDefault();

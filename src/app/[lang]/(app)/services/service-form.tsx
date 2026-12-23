@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { matchesQuery } from "@/lib/text";
 import { saveService } from "@/app/actions/services";
-import { SubmitButton, SuggestInput, useFields } from "@/components/client";
+import { SubmitButton, SuggestInput, useFields, useFormFocus } from "@/components/client";
 import {
   ButtonLink,
   Field,
@@ -55,6 +55,7 @@ export function ServiceForm({
   returnTo,
 }: Props) {
   const [state, action] = useActionState(saveService, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldProps, fieldId } = useFields();
   const typeRef = useRef<HTMLInputElement>(null);
   const t = d.service;
@@ -95,7 +96,7 @@ export function ServiceForm({
   }
 
   return (
-    <form action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
+    <form ref={focusRef} action={action} className="grid max-w-3xl gap-4 sm:grid-cols-2">
       <input type="hidden" name="returnTo" value={returnTo} />
       <input type="hidden" name="lang" value={lang} />
       {initial && <input type="hidden" name="recordId" value={initial.id} />}

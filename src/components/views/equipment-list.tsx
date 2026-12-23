@@ -46,39 +46,39 @@ export function EquipmentListView({
         hidden={formFields}
       />
       <Table label={d.nav.equipment}>
-        <thead>
-          <tr>
-            <th className={th}>{d.equipment.id}</th>
-            <th className={th}>{d.equipment.model}</th>
-            <th className={th}>{d.equipment.customer}</th>
-            <th className={th}>{d.equipment.city}</th>
-            <th className={th}>{d.equipment.serialNumber}</th>
-            <th className={th}>{d.equipment.status}</th>
-            <th className={`${th} text-right`}>{d.equipment.frequencyMonths}</th>
-            <th className={th}>{d.equipment.technician}</th>
-            <th className={th}>{d.equipment.serviceType}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" className={th}>{d.equipment.id}</th>
+            <th role="columnheader" className={th}>{d.equipment.model}</th>
+            <th role="columnheader" className={th}>{d.equipment.customer}</th>
+            <th role="columnheader" className={th}>{d.equipment.city}</th>
+            <th role="columnheader" className={th}>{d.equipment.serialNumber}</th>
+            <th role="columnheader" className={th}>{d.equipment.status}</th>
+            <th role="columnheader" className={`${th} text-right`}>{d.equipment.frequencyMonths}</th>
+            <th role="columnheader" className={th}>{d.equipment.technician}</th>
+            <th role="columnheader" className={th}>{d.equipment.serviceType}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((e) => (
-            <tr key={e.id} className={rowLink}>
-              <td className={`${td} tabular-nums text-neutral-500`}>{e.id}</td>
-              <td data-m="title" className={td}>
+            <tr role="row" key={e.id} className={rowLink}>
+              <td role="cell" className={`${td} tabular-nums text-neutral-500`}>{e.id}</td>
+              <td role="cell" data-m="title" className={td}>
                 <Link href={href(`/equipment/${e.id}`)} className={stretchedLink}>
                   {e.model}
                 </Link>
               </td>
-              <td data-m="sub" data-shrink className={td}>{e.customer}</td>
-              <td className={td}>{e.city}</td>
-              <td data-m="sub" data-prefix={d.equipment.serialNumber} className={`${td} tabular-nums`}>{e.serialNumber}</td>
-              <td data-m="side" className={td}>
+              <td role="cell" data-m="sub" data-shrink className={td}>{e.customer}</td>
+              <td role="cell" className={td}>{e.city}</td>
+              <td role="cell" data-m="sub" data-prefix={d.equipment.serialNumber} className={`${td} tabular-nums`}>{e.serialNumber}</td>
+              <td role="cell" data-m="side" className={td}>
                 <span className={e.status === "active" ? "text-green-800" : "text-neutral-500"}>
                   {d.equipment.statuses[e.status]}
                 </span>
               </td>
-              <td className={`${td} text-right tabular-nums`}>{e.frequencyMonths}</td>
-              <td className={td}>{e.technician}</td>
-              <td className={td}>{e.serviceType}</td>
+              <td role="cell" className={`${td} text-right tabular-nums`}>{e.frequencyMonths}</td>
+              <td role="cell" className={td}>{e.technician}</td>
+              <td role="cell" className={td}>{e.serviceType}</td>
             </tr>
           ))}
           {rows.length === 0 && <EmptyRow colSpan={9} text={d.common.noData} />}

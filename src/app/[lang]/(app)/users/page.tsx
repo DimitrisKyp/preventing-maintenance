@@ -53,25 +53,25 @@ async function Users({ params }: PageProps<"/[lang]/users">) {
       />
       <Requests lang={lang} d={d} signups={signups} resets={resets} />
       <Table label={d.nav.users}>
-        <thead>
-          <tr>
-            <th className={th}>{d.users.username}</th>
-            <th className={th}>{d.users.name}</th>
-            <th className={th}>{d.users.role}</th>
-            <th className={th}>{d.users.active}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" className={th}>{d.users.username}</th>
+            <th role="columnheader" className={th}>{d.users.name}</th>
+            <th role="columnheader" className={th}>{d.users.role}</th>
+            <th role="columnheader" className={th}>{d.users.active}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((u) => (
-            <tr key={u.id} className={rowLink}>
-              <td data-m="title" className={td}>
+            <tr role="row" key={u.id} className={rowLink}>
+              <td role="cell" data-m="title" className={td}>
                 <Link href={`/${lang}/users/${u.id}`} className={stretchedLink}>
                   {u.username}
                 </Link>
               </td>
-              <td data-m="sub" className={td}>{u.name}</td>
-              <td data-m="sub" className={td}>{d.roles[u.role]}</td>
-              <td className={td}>{u.active ? d.users.yes : d.users.no}</td>
+              <td role="cell" data-m="sub" className={td}>{u.name}</td>
+              <td role="cell" data-m="sub" className={td}>{d.roles[u.role]}</td>
+              <td role="cell" className={td}>{u.active ? d.users.yes : d.users.no}</td>
             </tr>
           ))}
         </tbody>

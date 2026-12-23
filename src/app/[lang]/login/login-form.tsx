@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
-import { PasswordInput, SubmitButton, useFields } from "@/components/client";
+import { PasswordInput, SubmitButton, useFields, useFormFocus } from "@/components/client";
 import { Field, FormMessage, inputClass } from "@/components/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
@@ -10,10 +10,11 @@ import type { Locale } from "@/i18n/config";
 export function LoginForm({ lang, t }: { lang: Locale; t: Dictionary["auth"] }) {
   // useActionState: the Server Action return value becomes `state`.
   const [state, action] = useActionState(login, undefined);
+  const focusRef = useFormFocus(state);
   const { fieldId } = useFields();
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form ref={focusRef} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="lang" value={lang} />
       <FormMessage message={state?.message} />
       <Field label={t.username} name="username" id={fieldId("username")}>
